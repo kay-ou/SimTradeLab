@@ -1,13 +1,14 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 """
 测试边界情况和错误处理
 """
 
-import pandas as pd
 from datetime import datetime
 
+import pandas as pd
+
+from simtradelab.ptrade.config_manager import config
 from simtradelab.ptrade.lifecycle_controller import LifecyclePhase
 
 
@@ -45,20 +46,20 @@ class TestDataAPIBoundaries:
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.HANDLE_DATA)
         ptrade_api.context.current_dt = pd.Timestamp('2024-01-02')
 
-        # 单个股票
-        try:
-            result_single = ptrade_api.get_price('600000.SH', count=5)
-        except:
-            result_single = None
-
-        # 多个股票
-        try:
-            result_multiple = ptrade_api.get_price(['600000.SH', '000001.SZ'], count=5)
-        except:
-            result_multiple = None
-
-        # 都应该是有效结果或None
-        assert True  # 不报错即通过
+        dates = pd.to_datetime(['2024-01-01', '2024-01-02'])
+        ptrade_api.data_context.stock_data_dict = {
+            '600000.SH': pd.DataFrame({'close': [10.0, 11.0]}, index=dates),
+            '000001.SZ': pd.DataFrame({'close': [20.0, 21.0]}, index=dates),
+        }
+        result_single = ptrade_api.get_price('600000.SH', count=5, fields='close')
+        result_multiple = ptrade_api.get_price(['600000.SH', '000001.SZ'], count=5, fields='close')
+        assert isinstance(result_single, pd.DataFrame)
+        assert isinstance(result_multiple, pd.DataFrame)
+        assert result_single.columns.tolist() == ['close']
+        assert result_multiple.columns.tolist() == ['600000.SH', '000001.SZ']
+        assert result_single.index.tolist() == result_multiple.index.tolist() == dates.tolist()
+        assert result_single['close'].tolist() == result_multiple['600000.SH'].tolist() == [10.0, 11.0]
+        assert result_multiple['000001.SZ'].tolist() == [20.0, 21.0]
 
     def test_get_history_count_validation(self, ptrade_api):
         """测试get_history的count参数"""
@@ -66,13 +67,17 @@ class TestDataAPIBoundaries:
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.HANDLE_DATA)
         ptrade_api.context.current_dt = pd.Timestamp('2024-01-02')
 
-        # count为1
-        result = ptrade_api.get_history(count=1, field='close', security_list=['600000.SH'])
-        assert result is not None or result is None
-
-        # count为大数
-        result = ptrade_api.get_history(count=100, field='close', security_list=['600000.SH'])
-        assert result is not None or result is None
+        dates = pd.to_datetime(['2024-01-01', '2024-01-02'])
+        ptrade_api.data_context.trade_days = dates
+        ptrade_api.data_context.stock_data_dict = {
+            '600000.SH': pd.DataFrame({'close': [10.0, 11.0]}, index=dates),
+        }
+        for count in (1, 100):
+            result = ptrade_api.get_history(count=count, field='close', security_list=['600000.SH'], include=True)
+            assert isinstance(result, pd.DataFrame)
+            assert result.columns.tolist() == ['600000.SH']
+            assert result.index.tolist() == dates[-count:].tolist()
+            assert result['600000.SH'].tolist() == [10.0, 11.0][-count:]
 
     def test_get_stock_info_with_fields(self, ptrade_api):
         """测试get_stock_info指定字段"""
@@ -170,8 +175,7 @@ class TestSetAPIValidation:
 
         # 单个股票（字符串）
         ptrade_api.set_universe('600000.SH')
-        # 检查是否在股票池中（可能被转换为集合）
-        assert '600000.SH' in ptrade_api.active_universe or len(ptrade_api.active_universe) >= 0
+        assert ptrade_api.active_universe == {'600000.SH'}
 
     def test_set_universe_stock_list(self, ptrade_api):
         """测试set_universe股票列表"""
@@ -190,28 +194,22 @@ class TestSetAPIValidation:
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
 
         # 默认参数
-        ptrade_api.set_commission()
+        assert ptrade_api.set_commission() is None
+        assert config.trading.commission_ratio == 0.0003
+        assert config.trading.min_commission == 5.0
 
         # 自定义参数
-        ptrade_api.set_commission(commission_ratio=0.0005, min_commission=3.0)
-
-        # 不应该报错
-        assert True
+        assert ptrade_api.set_commission(commission_ratio=0.0005, min_commission=3.0) is None
+        assert config.trading.commission_ratio == 0.0005
+        assert config.trading.min_commission == 3.0
 
     def test_set_slippage_values(self, ptrade_api):
         """测试set_slippage不同值"""
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
 
-        # 0滑点
-        ptrade_api.set_slippage(slippage=0.0)
-
-        # 0.1%滑点
-        ptrade_api.set_slippage(slippage=0.001)
-
-        # 0.5%滑点
-        ptrade_api.set_slippage(slippage=0.005)
-
-        assert True
+        for slippage in (0.0, 0.001, 0.005):
+            assert ptrade_api.set_slippage(slippage=slippage) is None
+            assert config.trading.slippage == slippage
 
 
 class TestCacheIntegration:

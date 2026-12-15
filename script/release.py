@@ -65,21 +65,6 @@ def update_version_in_files(version):
                 r'\g<1>{}\g<2>'.format(version),
                 content,
             )
-            content = re.sub(
-                r'(\*\*当前版本：\*\*\s+v)[0-9]+\.[0-9]+\.[0-9]+',
-                r'\g<1>{}'.format(version),
-                content,
-            )
-            content = re.sub(
-                r'(\*\*Current version:\*\*\s+v)[0-9]+\.[0-9]+\.[0-9]+',
-                r'\g<1>{}'.format(version),
-                content,
-            )
-            content = re.sub(
-                r'(pip install simtradelab==)[0-9]+\.[0-9]+\.[0-9]+',
-                r'\g<1>{}'.format(version),
-                content,
-            )
             readme.write_text(content, encoding="utf-8")
             print("  ✓ {}".format(readme_name))
 

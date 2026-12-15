@@ -9,6 +9,15 @@ on:
       - 'docs/PTrade_Backtest_API_Support_Matrix.md'
       - 'docs/PTrade_Backtest_Available_APIs.md'
       - 'tests/ptrade_api_contracts.py'
+      - 'tests/ptrade_api_test_inventory.py'
+      - 'tests/ptrade_version_contracts.py'
+      - 'tests/unit/test_ptrade_documented_versions.py'
+      - 'tests/unit/test_ptrade_version_coverage_report.py'
+      - 'tests/fixtures/ptrade_version_documents.json'
+      - 'script/check_ptrade_api_coverage.py'
+      - 'tests/unit/test_api_test_inventory.py'
+      - 'tests/unit/test_api_behavior_gaps.py'
+      - 'tests/unit/test_api_indicators.py'
       - 'tests/unit/test_ptrade_support_contracts.py'
       - 'tests/unit/test_api_advanced.py'
       - 'tests/unit/test_api_complete.py'
@@ -31,6 +40,15 @@ on:
       - 'docs/PTrade_Backtest_API_Support_Matrix.md'
       - 'docs/PTrade_Backtest_Available_APIs.md'
       - 'tests/ptrade_api_contracts.py'
+      - 'tests/ptrade_api_test_inventory.py'
+      - 'tests/ptrade_version_contracts.py'
+      - 'tests/unit/test_ptrade_documented_versions.py'
+      - 'tests/unit/test_ptrade_version_coverage_report.py'
+      - 'tests/fixtures/ptrade_version_documents.json'
+      - 'script/check_ptrade_api_coverage.py'
+      - 'tests/unit/test_api_test_inventory.py'
+      - 'tests/unit/test_api_behavior_gaps.py'
+      - 'tests/unit/test_api_indicators.py'
       - 'tests/unit/test_ptrade_support_contracts.py'
       - 'tests/unit/test_api_advanced.py'
       - 'tests/unit/test_api_complete.py'
@@ -75,4 +93,4 @@ jobs:
         run: uv sync --python 3.11
 
       - name: Run documentation contracts
-        run: uv run pytest tests/unit/test_ptrade_support_contracts.py -q
+        run: uv run pytest tests/unit/test_ptrade_support_contracts.py tests/unit/test_api_test_inventory.py tests/unit/test_ptrade_documented_versions.py tests/unit/test_ptrade_version_coverage_report.py -q

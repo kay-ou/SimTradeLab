@@ -11,6 +11,7 @@
 
 2. 推送 `main` 后，GitHub Actions（`.github/workflows/publish.yml`）自动：
 - 检查 `pyproject.toml` 版本是否已有 tag
+- 新版本先复用 `test.yml`，通过 Python 3.9–3.13 的测试、Ruff 和构建安装检查
 - 自动创建并推送 tag（`vX.Y.Z`）
 - 创建 GitHub Release（从 `CHANGELOG.md` 提取对应版本说明）
 - 构建并发布到 PyPI（Trusted Publishing）

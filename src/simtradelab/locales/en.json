@@ -92,6 +92,7 @@
   "api.prebuild_progress": "  Built {done}/{total}",
   "api.prebuild_done": "  Done! Built index for {count} stocks",
   "api.read_failed": "Failed to read {table}: stock={stock}, fields={fields}, error={error}",
+  "api.gf_index_failed": "get_fundamentals failed to index {table}: stock={stock}, date={date}, error={error}",
   "api.broker_api_unsupported": "broker_profile={profile} does not support API {api_name} (switch broker_profile or use the broker-specific API)",
   "api.local_backtest_api_unsupported": "Local backtesting does not support PTrade API {api_name}",
   "api.gf_unsupported_param_by_broker": "get_fundamentals does not support parameter {param_name} under broker_profile={profile}",

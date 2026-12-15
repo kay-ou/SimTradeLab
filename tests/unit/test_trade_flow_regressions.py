@@ -12,6 +12,37 @@ from simtradelab.ptrade.market_profile import get_market_profile
 from simtradelab.ptrade.strategy_engine import StrategyExecutionEngine
 
 
+@pytest.mark.parametrize("profile", ["community", "guosheng", "dongguan", "shanxi"])
+def test_trade_export_keeps_charged_fees_after_configuration_changes(simple_log, tmp_path, monkeypatch, profile):
+    dates = pd.to_datetime(["2024-01-02", "2024-01-03"])
+    stock = "600000.SH"
+    context, api, _, _, _ = _build_daily_engine(simple_log, dates, [stock])
+    api.broker_profile = profile
+    context.current_dt = dates[-1]
+    context.portfolio.add_position(stock, 100, 10.0, dates[0])
+    context.portfolio.positions[stock].enable_amount = 100
+    context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
+    api.set_commission(commission_ratio=0.001, min_commission=1.0)
+    api.set_slippage(0.0)
+    context._lifecycle_controller.set_phase(LifecyclePhase.HANDLE_DATA)
+    initial_cash = context.portfolio.cash
+    buy_id = api.order(stock, 100)
+    sell_id = api.order(stock, -100)
+    assert isinstance(buy_id, str) and isinstance(sell_id, str)
+    buy_fee, sell_fee = 1.0487, 2.0487
+    assert context.portfolio.cash == pytest.approx(initial_cash - buy_fee - sell_fee)
+    context._lifecycle_controller.reset()
+    context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
+    api.set_commission(commission_ratio=0.1, min_commission=100.0)
+    context._lifecycle_controller.set_phase(LifecyclePhase.HANDLE_DATA)
+    context._lifecycle_controller.set_phase(LifecyclePhase.AFTER_TRADING_END)
+    monkeypatch.setattr(api, "get_research_path", lambda: str(tmp_path))
+    exported = pd.read_csv(api.get_trades_file(), dtype={"order_id": str}).set_index("order_id")
+    assert exported.index.tolist() == [buy_id, sell_id]
+    assert exported.loc[buy_id, "trading_fee"] == pytest.approx(buy_fee)
+    assert exported.loc[sell_id, "trading_fee"] == pytest.approx(sell_fee)
+
+
 def _price_frame(dates: pd.DatetimeIndex, close: float = 10.0) -> pd.DataFrame:
     return pd.DataFrame(
         {
@@ -168,6 +199,80 @@ def _build_daily_engine(
         frequency=frequency,
     )
     return context, api, collector, engine, benchmark
+
+
+def test_dongguan_minute_loop_fills_resting_order_before_next_handle_data(simple_log, monkeypatch):
+    dates = pd.DatetimeIndex([pd.Timestamp("2026-12-11")])
+    minutes = pd.date_range("2026-12-11 09:31", periods=3, freq="min")
+    stock = "600000.SH"
+    prices = _price_frame(minutes)
+    prices["close"] = [10.0, 9.0, 9.0]
+    context, api, collector, engine, _ = _build_daily_engine(
+        simple_log, dates, [stock], frequency="1m", minute_data={stock: prices},
+    )
+    api.broker_profile = context.broker_profile = "dongguan"
+    monkeypatch.setattr(engine, "_get_minute_bars", lambda _date: minutes)
+    observations = []
+
+    def initialize(_context):
+        api.set_slippage(0.0)
+
+    def handle_data(_context, _data):
+        if context.current_dt == minutes[0]:
+            context.g.order_id = api.order(stock, 100, limit_price=9.5)
+        current_order = api.get_order(context.g.order_id)[0]
+        observations.append((current_order.status, current_order.filled, len(api.get_open_orders())))
+
+    engine.register_initialize(initialize)
+    engine.register_handle_data(handle_data)
+    assert engine.run_backtest(dates)
+    assert observations == [("2", 0, 1), ("8", 100, 0), ("8", 100, 0)]
+    assert len(context.blotter.all_orders) == len(context.blotter.filled_orders) == len(collector.stats.trades) == 1
+    order = context.blotter.all_orders[0]
+    assert order.id == context.g.order_id
+    assert order.created == minutes[0] and order.limit == 9.5
+    assert context.portfolio.cash == pytest.approx(100_000.0 - 900.0 - order._trading_fee)
+    assert context.portfolio.positions[stock].amount == 100
+
+
+def test_dongguan_minute_loop_expires_orders_before_the_next_trading_day(simple_log, monkeypatch):
+    dates = pd.to_datetime(["2026-12-11", "2026-12-14"])
+    minutes = dates + pd.Timedelta(hours=9, minutes=31)
+    stock = "600000.SH"
+    prices = _price_frame(minutes)
+    prices["close"] = [10.0, 9.0]
+    context, api, collector, engine, _ = _build_daily_engine(
+        simple_log, dates, [stock], frequency="1m", minute_data={stock: prices},
+    )
+    api.broker_profile = context.broker_profile = "dongguan"
+    monkeypatch.setattr(engine, "_get_minute_bars", lambda day: [day + pd.Timedelta(hours=9, minutes=31)])
+    before, after = [], []
+
+    def initialize(_context):
+        api.set_slippage(0.0)
+
+    def before_trading_start(_context, _data):
+        before.append(len(api.get_open_orders()))
+
+    def handle_data(_context, _data):
+        if context.current_dt == minutes[0]:
+            context.g.order_id = api.order(stock, 100, limit_price=9.5)
+
+    def after_trading_end(_context, _data):
+        after.append(len(api.get_open_orders()))
+
+    engine.register_initialize(initialize)
+    engine.register_before_trading_start(before_trading_start)
+    engine.register_handle_data(handle_data)
+    engine.register_after_trading_end(after_trading_end)
+    assert engine.run_backtest(dates)
+    assert before == [0, 0]
+    assert after == [1, 0]
+    order = api.get_order(context.g.order_id)[0]
+    assert order.status == "6" and order.filled == 0
+    assert api.get_open_orders() == []
+    assert context.portfolio.cash == 100_000.0
+    assert collector.stats.trades == []
 
 
 def test_single_day_report_includes_real_buy_commission(simple_log):

@@ -1,15 +1,13 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 """
 API高级功能和边界测试 - 提升覆盖率
 """
 
-import pytest
-import pandas as pd
+from datetime import date
+
 import numpy as np
 import pandas as pd
-from datetime import date
 
 from simtradelab.ptrade.lifecycle_controller import LifecyclePhase
 

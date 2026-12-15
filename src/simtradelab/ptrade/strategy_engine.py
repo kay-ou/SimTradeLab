@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -17,10 +16,12 @@ from __future__ import annotations
 import builtins
 import logging
 import traceback
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any, Optional
+
+from simtradelab.i18n import t
 
 from .context import Context
-from simtradelab.i18n import t
 
 # 策略代码禁止导入的模块（与Ptrade平台一致）
 _current_backtest_date: str | None = None
@@ -112,7 +113,7 @@ class StrategyExecutionEngine:
             strategy_path: 策略文件路径
         """
         # 读取策略代码
-        with open(strategy_path, 'r', encoding='utf-8') as f:
+        with open(strategy_path, encoding='utf-8') as f:
             strategy_code = f.read()
 
         # 构建命名空间
@@ -235,10 +236,7 @@ class StrategyExecutionEngine:
             self._execute_initialize()
 
             # 2. 根据frequency选择循环模式
-            if self.frequency == '1m':
-                success = self._run_minute_loop(date_range)
-            else:
-                success = self._run_daily_loop(date_range)
+            success = self._run_minute_loop(date_range) if self.frequency == '1m' else self._run_daily_loop(date_range)
 
             if success:
                 self.log.info(t("engine.completed"))
@@ -272,8 +270,9 @@ class StrategyExecutionEngine:
             是否成功完成所有交易日
         """
         from datetime import timedelta
-        from simtradelab.ptrade.object import Data
+
         from simtradelab.ptrade.cache_manager import cache_manager
+        from simtradelab.ptrade.object import Data
 
         # 跨日追踪：上一交易日收盘后的组合市值（用于计算真实日盈亏）
         prev_day_end_value = None
@@ -340,11 +339,13 @@ class StrategyExecutionEngine:
         Returns:
             是否成功完成所有交易日
         """
-        import pandas as pd
         from datetime import timedelta
-        from simtradelab.ptrade.object import Data
+
+        import pandas as pd
+
         from simtradelab.ptrade.cache_manager import cache_manager
         from simtradelab.ptrade.lifecycle_controller import LifecyclePhase
+        from simtradelab.ptrade.object import Data
 
         # 跨日追踪：上一交易日收盘后的组合市值
         prev_day_end_value = None
@@ -409,6 +410,7 @@ class StrategyExecutionEngine:
                 self.context.blotter.current_dt = minute_dt
                 _current_backtest_date = minute_dt.strftime('%Y-%m-%d %H:%M')
                 data = Data(minute_dt, self.context.portfolio._bt_ctx)
+                self.api._process_open_orders()
                 if not self._safe_call('handle_data', LifecyclePhase.HANDLE_DATA, data):
                     return False
                 # 触发订单/成交回调（实盘模拟）
@@ -425,6 +427,7 @@ class StrategyExecutionEngine:
             self.context.blotter.current_dt = self.context.current_dt
             data = Data(self.context.current_dt, self.context.portfolio._bt_ctx)
             self._safe_call('after_trading_end', LifecyclePhase.AFTER_TRADING_END, data, allow_fail=True)
+            self.api._expire_open_orders()
 
             # 收集交易金额（从OrderProcessor累计的gross金额）
             self.stats_collector.collect_trading_amounts(self.context)

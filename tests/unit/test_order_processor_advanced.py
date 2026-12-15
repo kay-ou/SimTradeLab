@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 """
@@ -108,8 +107,8 @@ class TestOrderProcessorEdgeCases:
         self, context, data_context, simple_log
     ):
         """测试零滑点场景"""
-        from simtradelab.ptrade.order_processor import OrderProcessor
         from simtradelab.ptrade.config_manager import config
+        from simtradelab.ptrade.order_processor import OrderProcessor
 
         context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
         context._lifecycle_controller.set_phase(LifecyclePhase.HANDLE_DATA)
@@ -143,8 +142,8 @@ class TestOrderProcessorEdgeCases:
 
     def test_calculate_commission_minimum_rate(self, context, data_context, simple_log):
         """测试极低手续费率（TradingConfig要求commission_ratio > 0）"""
-        from simtradelab.ptrade.order_processor import OrderProcessor
         from simtradelab.ptrade.config_manager import config
+        from simtradelab.ptrade.order_processor import OrderProcessor
 
         def mock_get_index(stock):
             return {}, []

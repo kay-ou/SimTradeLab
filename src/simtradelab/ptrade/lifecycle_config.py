@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -46,18 +45,18 @@ API_LIFECYCLE_RESTRICTIONS: dict[str, list[str]] = {
     # ==========================================
     # 交易函数
     # ==========================================
-    "order": ["handle_data", "tick_data"] + _CB,
-    "order_target": ["handle_data", "tick_data"] + _CB,
-    "order_value": ["handle_data", "tick_data"] + _CB,
-    "order_target_value": ["handle_data", "tick_data"] + _CB,
-    "order_market": ["handle_data", "tick_data"] + _CB,
-    "ipo_stocks_order": ["before_trading_start", "handle_data", "tick_data"] + _CB,
-    "after_trading_order": ["handle_data", "after_trading_end", "tick_data"] + _CB,
-    "after_trading_cancel_order": ["handle_data", "after_trading_end", "tick_data"] + _CB,
-    "etf_basket_order": ["handle_data", "tick_data"] + _CB,
-    "etf_purchase_redemption": ["handle_data", "tick_data"] + _CB,
+    "order": ["handle_data", "tick_data", *_CB],
+    "order_target": ["handle_data", "tick_data", *_CB],
+    "order_value": ["handle_data", "tick_data", *_CB],
+    "order_target_value": ["handle_data", "tick_data", *_CB],
+    "order_market": ["handle_data", "tick_data", *_CB],
+    "ipo_stocks_order": ["before_trading_start", "handle_data", "tick_data", *_CB],
+    "after_trading_order": ["handle_data", "after_trading_end", "tick_data", *_CB],
+    "after_trading_cancel_order": ["handle_data", "after_trading_end", "tick_data", *_CB],
+    "etf_basket_order": ["handle_data", "tick_data", *_CB],
+    "etf_purchase_redemption": ["handle_data", "tick_data", *_CB],
     "order_tick": ["tick_data"],
-    "cancel_order": ["handle_data", "tick_data"] + _CB,
+    "cancel_order": ["handle_data", "tick_data", *_CB],
     "cancel_order_ex": ["handle_data", "tick_data", "on_order_response"],
     "debt_to_stock_order": ["handle_data", "tick_data"],
     # 账户/持仓查询 - 执行阶段 + 回调
@@ -71,13 +70,13 @@ API_LIFECYCLE_RESTRICTIONS: dict[str, list[str]] = {
     # ==========================================
     # 融资融券
     # ==========================================
-    "margin_trade": ["handle_data", "tick_data"] + _CB,
-    "margincash_open": ["handle_data", "tick_data"] + _CB,
-    "margincash_close": ["handle_data", "tick_data"] + _CB,
-    "margincash_direct_refund": ["handle_data", "after_trading_end", "tick_data"] + _CB,
-    "marginsec_open": ["handle_data", "tick_data"] + _CB,
-    "marginsec_close": ["handle_data", "tick_data"] + _CB,
-    "marginsec_direct_refund": ["handle_data", "after_trading_end", "tick_data"] + _CB,
+    "margin_trade": ["handle_data", "tick_data", *_CB],
+    "margincash_open": ["handle_data", "tick_data", *_CB],
+    "margincash_close": ["handle_data", "tick_data", *_CB],
+    "margincash_direct_refund": ["handle_data", "after_trading_end", "tick_data", *_CB],
+    "marginsec_open": ["handle_data", "tick_data", *_CB],
+    "marginsec_close": ["handle_data", "tick_data", *_CB],
+    "marginsec_direct_refund": ["handle_data", "after_trading_end", "tick_data", *_CB],
     "get_margincash_stocks": _EXEC,
     "get_marginsec_stocks": _EXEC,
     "get_margin_contract": _EXEC,
@@ -184,7 +183,7 @@ API_LIFECYCLE_RESTRICTIONS: dict[str, list[str]] = {
     "get_frequency": ["all"],
     "get_business_type": ["all"],
     "get_current_kline_count": _EXEC,
-    "filter_stock_by_status": _EXEC,
+    "filter_stock_by_status": ["before_trading_start"],
     "check_limit": _EXEC,
     "send_email": ["after_trading_end", "tick_data", "on_order_response", "on_trade_response"],
     "send_qywx": ["after_trading_end", "tick_data", "on_order_response", "on_trade_response"],

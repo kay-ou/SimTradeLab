@@ -1,12 +1,12 @@
 from datetime import datetime
 from types import SimpleNamespace
+from typing import ClassVar
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from simtradelab.backtest.backtest_stats import StatsCollector
-from simtradelab.backtest.backtest_stats import BacktestStats
+from simtradelab.backtest.backtest_stats import BacktestStats, StatsCollector
 from simtradelab.backtest.optimizer_framework import (
     ParameterSpace,
     ScoringStrategy,
@@ -20,7 +20,7 @@ from simtradelab.backtest.stats import (
 
 
 class _SingleParameterSpace(ParameterSpace):
-    period = [5]
+    period: ClassVar = [5]
 
 
 class _DefaultScoring(ScoringStrategy):

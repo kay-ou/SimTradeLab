@@ -82,7 +82,7 @@ SimTradeLab 采用模块化设计，主要分为以下几个核心模块：
 **设计思想：**
 - 使用单例模式，数据首次加载后常驻内存
 - 后续回测直接使用缓存，无需重新加载
-- 进程结束时自动释放资源（`atexit`）
+- 进程结束时由系统释放内存；运行中可通过 `DataServer.shutdown()` 清空缓存
 
 **实现：**
 ```python
@@ -609,7 +609,6 @@ class DataServer:
 
         # 首次加载
         self._load_data(required_data)
-        atexit.register(self._cleanup_on_exit)
         DataServer._initialized = True
 ```
 

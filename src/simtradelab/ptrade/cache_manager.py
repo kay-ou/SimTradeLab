@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -15,8 +14,9 @@ PTrade统一缓存管理器
 
 from __future__ import annotations
 
-from typing import Any, Optional
 from datetime import datetime
+from typing import Any, Optional
+
 from cachetools import LRUCache
 
 

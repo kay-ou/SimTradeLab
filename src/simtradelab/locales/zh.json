@@ -92,6 +92,7 @@
   "api.prebuild_progress": "  已构建 {done}/{total}",
   "api.prebuild_done": "  完成！已构建 {count} 只股票的索引",
   "api.read_failed": "读取{table}数据失败: stock={stock}, fields={fields}, error={error}",
+  "api.gf_index_failed": "get_fundamentals 索引{table}数据失败: stock={stock}, date={date}, error={error}",
   "api.broker_api_unsupported": "broker_profile={profile} 不支持接口 {api_name}（请切换 broker_profile 或使用该券商对应接口）",
   "api.local_backtest_api_unsupported": "当前本地回测暂不支持 PTrade API {api_name}",
   "api.gf_unsupported_param_by_broker": "当前 broker_profile={profile} 时，get_fundamentals 不支持参数 {param_name}",

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -12,25 +11,29 @@
 
 """
 
-import numpy as np
-import pandas as pd
-import signal
+from __future__ import annotations
+
 import logging
 import os
+import signal
+from contextlib import suppress
 
-from simtradelab.i18n import set_locale, t
-from simtradelab.ptrade.context import Context
-from simtradelab.ptrade.object import Portfolio, BacktestContext
-from simtradelab.ptrade.config_manager import config as ptrade_config
-from simtradelab.backtest.stats import generate_backtest_report, generate_backtest_charts, print_backtest_report
-from simtradelab.ptrade.api import PtradeAPI, _build_date_index
-from simtradelab.service.data_server import DataServer
+import numpy as np
+import pandas as pd
+
+from simtradelab.backtest.backtest_stats import BacktestStats, StatsCollector
 from simtradelab.backtest.config import BacktestConfig
+from simtradelab.backtest.stats import generate_backtest_charts, generate_backtest_report, print_backtest_report
+from simtradelab.i18n import set_locale, t
+from simtradelab.ptrade.api import PtradeAPI, _build_date_index
+from simtradelab.ptrade.config_manager import config as ptrade_config
+from simtradelab.ptrade.context import Context
 from simtradelab.ptrade.market_profile import get_market_profile
-from simtradelab.backtest.backtest_stats import StatsCollector, BacktestStats
+from simtradelab.ptrade.object import BacktestContext, Portfolio
 from simtradelab.ptrade.strategy_engine import StrategyExecutionEngine
 from simtradelab.ptrade.strategy_validator import validate_strategy_file
-from simtradelab.utils.perf import timer, get_current_elapsed_time
+from simtradelab.service.data_server import DataServer
+from simtradelab.utils.perf import get_current_elapsed_time, timer
 
 
 class BacktestRunner:
@@ -41,7 +44,8 @@ class BacktestRunner:
         """
 
         # 数据容器（延迟加载）
-        self._data_loaded = False
+        self._data_server = None
+        self._data_version = None
         self._cancel_event: object = None
         self.stock_data_dict = None
         self.stock_data_dict_1m = None
@@ -60,12 +64,9 @@ class BacktestRunner:
         # 优化模式：跨 trial 共享日期索引缓存
         self._shared_date_index: dict | None = None
 
-        # 注册信号处理（仅在主线程）
-        try:
+        # 注册信号处理（仅在主线程）；子线程中的 ValueError 保持忽略。
+        with suppress(ValueError):
             signal.signal(signal.SIGINT, self._signal_handler)
-        except ValueError:
-            # 在子进程中会失败，忽略
-            pass
 
     @timer(name="perf.name.total")
     def run(self, config: BacktestConfig) -> dict:
@@ -98,10 +99,7 @@ class BacktestRunner:
         # 分析策略数据依赖
         if not config.optimization_mode:
             print(t("bt.analyzing_deps"))
-            from simtradelab.ptrade.strategy_data_analyzer import (
-                analyze_strategy_data_requirements,
-                print_dependencies
-            )
+            from simtradelab.ptrade.strategy_data_analyzer import analyze_strategy_data_requirements, print_dependencies
             deps = analyze_strategy_data_requirements(config.strategy_path)
             print_dependencies(deps)
             print("")
@@ -210,7 +208,7 @@ class BacktestRunner:
         self,
         required_data=None,
         frequency='1d',
-        data_path: str = None,
+        data_path: str | None = None,
         market: str = "CN",
         enable_multiprocessing: bool = True,
         num_workers: int | None = None,
@@ -241,16 +239,14 @@ class BacktestRunner:
                 DataServer._instance._clear_all_caches()
             DataServer._instance = None
             DataServer._initialized = False
-            self._data_loaded = False
-        elif self._data_loaded:
-            # 数据已加载，直接返回
-            print(t("bt.data_cached"))
-            # 从 benchmark_data 获取默认基准(会在后续根据 context.benchmark 重新选择)
-            return next(iter(self.benchmark_data.values())) # type: ignore
 
-        # 使用多进程安全的DataServer
+        # 由DataServer按路径、市场和数据需求判断是否复用或补载。
         data_server = DataServer(required_data, frequency, data_path, market=market)
+        data_version = getattr(data_server, "data_version", None)
+        if self._data_server is not data_server or self._data_version != data_version:
+            self._shared_date_index = None
         self._data_server = data_server
+        self._data_version = data_version
 
         # 绑定到runner实例
         self.stock_data_dict = data_server.stock_data_dict
@@ -266,7 +262,6 @@ class BacktestRunner:
         self.adj_post_cache = data_server.adj_post_cache
         self.dividend_cache = data_server.dividend_cache
         self.trade_days = getattr(data_server, 'trade_days', None)
-        self._data_loaded = True
         return data_server.get_benchmark_data()
 
     def _setup_logging(self, config: BacktestConfig):

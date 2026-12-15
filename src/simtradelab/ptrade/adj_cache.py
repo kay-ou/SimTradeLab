@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -12,11 +11,13 @@
 后复权公式：后复权价 = adj_a * 未复权价 + adj_b  (adj_a/adj_b 从除权事件累积)
 """
 
-import pandas as pd
-import numpy as np
 import os
-from ..utils.perf import timer
+
+import numpy as np
+import pandas as pd
 from joblib import Parallel, delayed
+
+from ..utils.perf import timer
 
 
 def _adj_cache_path(data_dir: str, kind: str) -> str:

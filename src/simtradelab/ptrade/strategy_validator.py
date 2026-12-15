@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -13,9 +12,11 @@
 from __future__ import annotations
 
 import ast
-from simtradelab.ptrade.lifecycle_controller import LifecyclePhase
-from simtradelab.ptrade.lifecycle_config import API_LIFECYCLE_RESTRICTIONS
+from typing import ClassVar
+
 from simtradelab.ptrade.broker_profile import normalize_broker_profile
+from simtradelab.ptrade.lifecycle_config import API_LIFECYCLE_RESTRICTIONS
+from simtradelab.ptrade.lifecycle_controller import LifecyclePhase
 from simtradelab.utils.py35_compat_checker import check_python35_compatibility
 
 # 仅支持 Python 3.5 的券商（需检查 3.6+ 特性兼容性）
@@ -25,7 +26,7 @@ _BROKER_PY35 = frozenset(["guosheng", "dongguan"])
 class StrategyValidator:
     """策略静态验证器"""
 
-    PHASE_FUNCTION_MAP = {
+    PHASE_FUNCTION_MAP: ClassVar = {
         'initialize': LifecyclePhase.INITIALIZE,
         'before_trading_start': LifecyclePhase.BEFORE_TRADING_START,
         'handle_data': LifecyclePhase.HANDLE_DATA,
@@ -49,7 +50,7 @@ class StrategyValidator:
         except SyntaxError as e:
             self.errors.append(f"语法错误: 行 {e.lineno} - {e.msg}")
         except Exception as e:
-            self.errors.append(f"解析失败: {str(e)}")
+            self.errors.append(f"解析失败: {e!s}")
 
     def validate(self) -> bool:
         """验证策略"""
@@ -90,20 +91,19 @@ class StrategyValidator:
             return result
 
         for node in ast.walk(self.tree):
-            if isinstance(node, ast.FunctionDef):
-                if node.name in self.PHASE_FUNCTION_MAP:
-                    phase = self.PHASE_FUNCTION_MAP[node.name]
-                    api_calls = []
+            if isinstance(node, ast.FunctionDef) and node.name in self.PHASE_FUNCTION_MAP:
+                phase = self.PHASE_FUNCTION_MAP[node.name]
+                api_calls = []
 
-                    # 遍历函数体查找函数调用
-                    for child in ast.walk(node):
-                        if isinstance(child, ast.Call):
-                            # 提取函数名
-                            func_name = self._get_function_name(child.func)
-                            if func_name:
-                                api_calls.append((func_name, child.lineno))
+                # 遍历函数体查找函数调用
+                for child in ast.walk(node):
+                    if isinstance(child, ast.Call):
+                        # 提取函数名
+                        func_name = self._get_function_name(child.func)
+                        if func_name:
+                            api_calls.append((func_name, child.lineno))
 
-                    result[phase] = api_calls
+                result[phase] = api_calls
 
         return result
 
@@ -131,14 +131,14 @@ def validate_strategy_file(strategy_path: str, broker_profile: str = "auto") -> 
         (是否通过, 错误列表, None)
     """
     try:
-        with open(strategy_path, 'r', encoding='utf-8') as f:
+        with open(strategy_path, encoding='utf-8') as f:
             strategy_code = f.read()
     except FileNotFoundError:
         return False, [f"文件不存在: {strategy_path}"], None
     except PermissionError:
         return False, [f"无权限读取文件: {strategy_path}"], None
     except Exception as e:
-        return False, [f"读取文件失败: {str(e)}"], None
+        return False, [f"读取文件失败: {e!s}"], None
 
     validator = StrategyValidator(strategy_code, broker_profile=broker_profile)
     is_valid = validator.validate()

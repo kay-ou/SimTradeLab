@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -13,6 +12,12 @@ Complete simulation of PTrade platform API interface for local backtesting and r
 
 
 # Core context and modes
+# API simulator
+from .api import PtradeAPI
+
+# Modern infrastructure
+from .cache_manager import cache_manager
+from .config_manager import config
 from .context import (
     Context,
     PTradeMode,
@@ -21,17 +26,17 @@ from .context import (
     create_trading_context,
 )
 
+# Lifecycle configuration
+from .lifecycle_config import (
+    API_LIFECYCLE_RESTRICTIONS,
+    LIFECYCLE_PHASES,
+)
+
 # Lifecycle control
 from .lifecycle_controller import (
     LifecycleController,
     LifecyclePhase,
     PTradeLifecycleError,
-)
-
-# Lifecycle configuration
-from .lifecycle_config import (
-    API_LIFECYCLE_RESTRICTIONS,
-    LIFECYCLE_PHASES,
 )
 
 # Core objects
@@ -46,13 +51,6 @@ from .object import (
     StockData,
 )
 
-# API simulator
-from .api import PtradeAPI
-
-# Modern infrastructure
-from .cache_manager import cache_manager
-from .config_manager import config
-
 # Strategy execution engine
 from .strategy_engine import (
     StrategyExecutionEngine,
@@ -60,34 +58,34 @@ from .strategy_engine import (
 )
 
 __all__ = [
-    # Context related
-    "Context",
-    "PTradeMode",
-    "create_backtest_context",
-    "create_research_context",
-    "create_trading_context",
-    # Lifecycle control
-    "LifecycleController",
-    "LifecyclePhase",
-    "PTradeLifecycleError",
     # Lifecycle configuration
     "API_LIFECYCLE_RESTRICTIONS",
     "LIFECYCLE_PHASES",
     # Core objects
     "BacktestContext",
     "Blotter",
+    # Context related
+    "Context",
     "Data",
     "LazyDataDict",
+    # Lifecycle control
+    "LifecycleController",
+    "LifecyclePhase",
     "Order",
+    "PTradeLifecycleError",
+    "PTradeMode",
     "Portfolio",
     "Position",
-    "StockData",
-    # Modern infrastructure
-    "config",
-    "cache_manager",
     # API simulator
     "PtradeAPI",
+    "StockData",
     # Strategy execution engine
     "StrategyExecutionEngine",
     "StrategyExecutionError",
+    "cache_manager",
+    # Modern infrastructure
+    "config",
+    "create_backtest_context",
+    "create_research_context",
+    "create_trading_context",
 ]

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -18,9 +17,8 @@ import sys
 sys.stdout.reconfigure(encoding='utf-8', line_buffering=True)
 sys.stderr.reconfigure(encoding='utf-8')
 
-from simtradelab.backtest.runner import BacktestRunner
-from simtradelab.backtest.config import BacktestConfig
-
+from simtradelab.backtest.config import BacktestConfig  # noqa: E402 - initialize console before startup imports
+from simtradelab.backtest.runner import BacktestRunner  # noqa: E402 - initialize console before startup imports
 
 if __name__ == '__main__':
     # ==================== 回测配置 ====================

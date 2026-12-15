@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -41,12 +40,12 @@ def get_project_root() -> Path:
 
     # 方法2: 从源码位置向上查找 data 目录
     current = Path(__file__).resolve()
-    for parent in [current] + list(current.parents):
+    for parent in [current, *list(current.parents)]:
         if _is_project_dir(parent):
             return parent
 
     # 方法3: 向上查找pyproject.toml（备选方案）
-    for parent in [current] + list(current.parents):
+    for parent in [current, *list(current.parents)]:
         if (parent / 'pyproject.toml').exists():
             return parent
 

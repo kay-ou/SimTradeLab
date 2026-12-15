@@ -1,18 +1,16 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 """
 OrderProcessor模块测试 - 提升覆盖率
 """
 
-import pytest
-import pandas as pd
-import numpy as np
-from datetime import datetime
 
-from simtradelab.ptrade.order_processor import OrderProcessor
+import numpy as np
+import pandas as pd
+import pytest
+
 from simtradelab.ptrade.lifecycle_controller import LifecyclePhase
-from simtradelab.ptrade.config_manager import config
+from simtradelab.ptrade.order_processor import OrderProcessor
 
 
 class TestOrderProcessor:

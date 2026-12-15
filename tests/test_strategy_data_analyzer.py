@@ -1,13 +1,13 @@
 """策略数据依赖分析器测试"""
 
-import tempfile
-import os
 import ast
+import os
+import tempfile
 
 from simtradelab.ptrade.strategy_data_analyzer import (
+    DataDependencies,
     StrategyDataAnalyzer,
     analyze_strategy_data_requirements,
-    DataDependencies,
 )
 
 
@@ -129,8 +129,7 @@ class TestVariableTableName:
     """变量作为表名 — 静态分析无法解析，不崩溃即可"""
 
     def test_variable_table_keyword(self):
-        table_name = "valuation"
-        code = f"df = get_fundamentals(stock, table=table_name)"
+        code = "df = get_fundamentals(stock, table=table_name)"
         deps = _analyze_code(code)
         assert deps.needs_fundamentals is True
         # 变量名无法静态解析，needs_valuation 不应被触发

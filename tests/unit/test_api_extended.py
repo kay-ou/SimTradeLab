@@ -1,14 +1,14 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 """
 测试更多关键API - 确保完整覆盖
 """
 
-import pytest
 import numpy as np
 import pandas as pd
+import pytest
 
+from simtradelab.ptrade.config_manager import config
 from simtradelab.ptrade.lifecycle_controller import LifecyclePhase, PTradeLifecycleError
 
 
@@ -97,14 +97,15 @@ class TestDataAPI:
         """测试get_trade_days - 获取交易日"""
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
 
-        # get_trade_days可能需要完整的数据context，测试其不报错即可
-        try:
-            result = ptrade_api.get_trade_days(start_date='2024-01-01', end_date='2024-01-31')
-            # PTrade文档: 返回numpy.ndarray；本地子类保留 `if not days:` 兼容语义。
-            assert isinstance(result, np.ndarray)
-        except (TypeError, AttributeError):
-            # 如果缺少数据也可以接受
-            assert True
+        ptrade_api.data_context.trade_days = pd.to_datetime(['2024-01-02', '2024-01-03', '2024-01-05'])
+        result = ptrade_api.get_trade_days(start_date='2024-01-03', end_date='2024-01-05')
+        assert isinstance(result, np.ndarray)
+        assert result.tolist() == ['2024-01-03', '2024-01-05']
+
+    def test_get_trade_days_requires_loaded_calendar(self, ptrade_api):
+        ptrade_api.data_context.trade_days = None
+        with pytest.raises(RuntimeError, match='交易日历数据未加载'):
+            ptrade_api.get_trade_days(start_date='2024-01-01', end_date='2024-01-31')
 
     def test_get_index_stocks(self, ptrade_api):
         """测试get_index_stocks - 获取指数成份股"""
@@ -154,37 +155,37 @@ class TestConfigAPI:
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
 
         # 设置手续费率
-        ptrade_api.set_commission(commission_ratio=0.0003, min_commission=5.0)
-
-        # 检查是否设置成功
-        # 配置通过config管理,不需要检查context属性
+        assert ptrade_api.set_commission(commission_ratio=0.001, min_commission=3.0) is None
+        assert config.trading.commission_ratio == 0.001
+        assert config.trading.min_commission == 3.0
 
     def test_set_slippage(self, ptrade_api):
         """测试set_slippage - 设置滑点"""
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
 
         # 设置比例滑点
-        ptrade_api.set_slippage(slippage=0.001)
-
-        # 配置通过config管理,不需要检查context属性
+        config.update_trading_config(fixed_slippage=0.02)
+        assert ptrade_api.set_slippage(slippage=0.003) is None
+        assert config.trading.slippage == 0.003
+        assert config.trading.fixed_slippage == 0.0
 
     def test_set_fixed_slippage(self, ptrade_api):
         """测试set_fixed_slippage - 设置固定滑点"""
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
 
         # 设置固定滑点
-        ptrade_api.set_fixed_slippage(fixedslippage=0.002)
-
-        # 配置通过config管理,不需要检查context属性
+        assert ptrade_api.set_fixed_slippage(fixedslippage=0.002) is None
+        assert config.trading.fixed_slippage == 0.002
+        assert config.trading.slippage == 0.0
 
     def test_set_limit_mode(self, ptrade_api):
         """测试set_limit_mode - 设置涨跌停处理模式"""
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
 
         # 设置涨跌停模式
-        ptrade_api.set_limit_mode(limit_mode='LIMIT')
-
-        # 配置通过config管理,不需要检查context属性
+        config.update_trading_config(limit_mode='UNLIMITED')
+        assert ptrade_api.set_limit_mode(limit_mode='LIMIT') is None
+        assert config.trading.limit_mode == 'LIMIT'
 
 
 class TestLifecycleRestrictions:

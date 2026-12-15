@@ -3,7 +3,7 @@
 ## 🎯 当前状态
 
 ✅ **单元测试与集成测试均由 CI 执行**
-📊 **覆盖率由完整 `tests/` 测试集生成**
+📊 **PTrade API 覆盖按原文版本分别统计，代码覆盖率作为辅助指标**
 🛡️ **严格遵循PTrade API文档**
 ⭐ **仅测试文档公开API**
 🎯 **聚焦核心兼容性保护**
@@ -105,6 +105,16 @@ tests/
 ### API测试
 - `test_api*.py` - 核心API、边界、格式与兼容性
 
+`unit/test_ptrade_documented_versions.py` 验证逐版本的行情容器、字典数据、日期范围、文档调用方式、交易查询和工具行为。`unit/test_ptrade_version_coverage_report.py` 检查版本夹具、签名调用兼容以及统计口径，防止将“不支持”异常或跳过的测试计为兼容证据。
+
+`ptrade_api_test_inventory.py` 为生命周期配置中的每个公开 API 关联行为测试或明确不支持的调用用例。`unit/test_api_test_inventory.py` 检查清单没有遗漏、引用的 pytest 用例可以收集且调用对应 API；不支持的接口逐一验证所有生命周期阶段，并检查券商禁用规则。新增接口时必须补充测试证据。
+
+`unit/test_api_behavior_gaps.py` 验证证券元数据、历史状态过滤、分钟计数、账户与成交文件等本地行为。`unit/test_api_indicators.py` 用可独立计算的价格序列验证指标数值、预热区间、列表入参和缺少依赖时的异常。
+
+指标数值测试需要真实 TA-Lib。安装 `uv sync --extra indicators` 或 `uv sync --all-extras` 后运行；未安装时仅跳过数值测试，依赖缺失异常测试仍执行。主 CI 已使用 `--all-extras`。
+
+测试证据与支持等级分开管理。REITs、竞价数据和期权占位查询的本地测试不等于真实 PTrade 平台验证；统一模拟清单见 `ptrade_api_contracts.py`，版本兼容使用 `fixtures/ptrade_version_documents.json` 中四版本原文提取的签名和使用场景核对；完整文档维护在独立 PtradeAPI 项目。
+
 ### 对象和订单测试
 - `test_object*.py` - Portfolio/Position
 - `test_order*.py` - 订单系统与成交处理
@@ -117,13 +127,6 @@ tests/
 
 ### 集成测试
 - `integration/test_data_server_incremental_loading.py` - 真实临时 Parquet 数据的增量补载
-
-### 已删除的非文档API测试
-❌ `get_adjusted_price` - 内部辅助方法，非公开API
-❌ `get_stock_blocks` 冗余测试（保留1个基础测试）
-❌ `get_stock_exrights` 冗余测试（非必测API）
-❌ `get_industry_stocks` 冗余测试（非必测API）
-❌ `get_Ashares` 冗余测试（非必测API）
 
 ---
 

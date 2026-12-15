@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 """
@@ -7,6 +6,9 @@
 
 from datetime import datetime
 
+import pytest
+
+from simtradelab.ptrade.lifecycle_controller import LifecyclePhase
 from simtradelab.ptrade.object import Blotter, Order
 
 
@@ -152,3 +154,19 @@ class TestOrderStatus:
 
         # 取消后
         assert order.status == 'cancelled'
+
+
+@pytest.mark.parametrize("profile", ["community", "guosheng", "dongguan", "shanxi", "auto"])
+@pytest.mark.parametrize("use_object", [False, True])
+def test_api_cancel_uses_documented_status_and_retains_order(ptrade_api, profile, use_object):
+    """All four current API documents define cancelled Order.status as string '6'."""
+    ptrade_api.broker_profile = profile
+    controller = ptrade_api.context._lifecycle_controller
+    controller.set_phase(LifecyclePhase.INITIALIZE)
+    controller.set_phase(LifecyclePhase.HANDLE_DATA)
+    order = ptrade_api.context.blotter.create_order("600000.SH", 100)
+    assert ptrade_api.cancel_order(order if use_object else order.id) is None
+    assert order.status == "6" and order.filled == 0
+    assert ptrade_api.get_open_orders() == []
+    assert ptrade_api.get_order(order.id) == [order]
+    assert ptrade_api.get_orders() == [order]

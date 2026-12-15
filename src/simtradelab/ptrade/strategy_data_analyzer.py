@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -15,6 +14,7 @@
 from __future__ import annotations
 
 import ast
+
 from pydantic import BaseModel, Field
 
 from simtradelab.i18n import t
@@ -102,7 +102,7 @@ def analyze_strategy_data_requirements(strategy_path: str) -> DataDependencies:
         DataDependencies对象
     """
     try:
-        with open(strategy_path, 'r', encoding='utf-8') as f:
+        with open(strategy_path, encoding='utf-8') as f:
             strategy_code = f.read()
 
         tree = ast.parse(strategy_code)

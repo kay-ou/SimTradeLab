@@ -1,13 +1,15 @@
-# -*- coding: utf-8 -*-
 
 """Broker profile helpers for multi-broker API compatibility."""
 
 from __future__ import annotations
 
-BROKER_PROFILES = frozenset(["auto", "guosheng", "dongguan", "shanxi"])
+BROKER_PROFILES = frozenset(["auto", "community", "guosheng", "dongguan", "shanxi"])
 
 # 按券商口径严格模式下不支持的接口（仅针对当前本地已实现 API 的差异项）
 BROKER_STRICT_UNSUPPORTED_APIS = {
+    "community": frozenset(
+        ["get_contract_info", "get_opt_contracts", "get_opt_last_dates", "get_opt_objects", "get_trading_day_by_date"]
+    ),
     "guosheng": frozenset(
         [
             "filter_stock_by_status",
@@ -36,7 +38,9 @@ BROKER_STRICT_UNSUPPORTED_APIS = {
             "get_trend_data",
         ]
     ),
-    "shanxi": frozenset(["get_individual_transcation", "get_margin_assert"]),
+    "shanxi": frozenset(
+        ["get_individual_transcation", "get_margin_assert", "get_contract_info", "get_opt_contracts", "get_opt_last_dates", "get_opt_objects"]
+    ),
 }
 
 
@@ -63,7 +67,4 @@ def is_api_supported_for_broker(api_name: str, profile: str) -> bool:
 
 def needs_broker_support_guard(api_name: str) -> bool:
     """Whether this API has broker-specific availability differences."""
-    for unsupported in BROKER_STRICT_UNSUPPORTED_APIS.values():
-        if api_name in unsupported:
-            return True
-    return False
+    return any(api_name in unsupported for unsupported in BROKER_STRICT_UNSUPPORTED_APIS.values())

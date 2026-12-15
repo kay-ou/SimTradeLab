@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -14,15 +13,16 @@
 
 from __future__ import annotations
 
+import logging
 from collections import OrderedDict
 from datetime import datetime
 from functools import wraps
-from typing import Any, Optional
+from typing import Any, Optional, Union
 
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 from tqdm import tqdm
 
 from ..utils.performance_config import get_performance_config
@@ -62,8 +62,10 @@ def _load_data_chunk(data_dir, data_type, keys_chunk) -> dict[str, Any]:
             df = load_func(data_dir, key)
             if not df.empty:
                 result[key] = df
-        except Exception:
-            pass
+        except (OSError, ValueError, KeyError) as exc:
+            logging.getLogger(__name__).warning(
+                "Failed to load %s data for %s from %s: %s", data_type, key, data_dir, exc
+            )
 
     return result
 
@@ -154,8 +156,10 @@ class LazyDataDict:
                               bar_format='{desc}: {percentage:3.0f}%|{bar}| {n:4d}/{total:4d} [{elapsed}<{remaining}]'):
                     try:
                         self._cache[key] = load_func(self.data_dir, key)
-                    except KeyError:
-                        pass
+                    except KeyError as exc:
+                        logging.getLogger(__name__).warning(
+                            "Failed to load %s data for %s from %s: %s", self.data_type, key, self.data_dir, exc
+                        )
 
     def __contains__(self, key):
         return key in self._all_keys_set
@@ -186,8 +190,8 @@ class LazyDataDict:
                 self._cache.popitem(last=False)  # 删除最早的项
 
             return value
-        except KeyError:
-            raise KeyError(f'Stock {key} not found')
+        except KeyError as error:
+            raise KeyError(f'Stock {key} not found') from error
 
     def get(self, key, default=None):
         try:
@@ -236,39 +240,41 @@ class StockData:
         # 需要判断当前phase,如果phase变化则重新加载
 
         # 首次访问时才计算_current_idx（此时phase已正确设置）
-        if self._stock_df is not None and isinstance(self._stock_df, pd.DataFrame):
-            if self._bt_ctx and self._bt_ctx.get_stock_date_index:
-                date_dict, sorted_i8 = self._bt_ctx.get_stock_date_index(self.stock)
-                if self._bt_ctx.context and self._bt_ctx.context.frequency == '1m':
-                    dt_value = self.current_date.value
-                else:
-                    dt_value = self.current_date.normalize().value
+        if (
+            self._stock_df is not None and isinstance(self._stock_df, pd.DataFrame)
+            and self._bt_ctx and self._bt_ctx.get_stock_date_index
+        ):
+            date_dict, sorted_i8 = self._bt_ctx.get_stock_date_index(self.stock)
+            if self._bt_ctx.context and self._bt_ctx.context.frequency == '1m':
+                dt_value = self.current_date.value
+            else:
+                dt_value = self.current_date.normalize().value
 
-                # 通过LifecycleController判断当前阶段
-                controller = self._bt_ctx.context._lifecycle_controller if self._bt_ctx.context else None
-                current_phase = controller.current_phase if controller else None
+            # 通过LifecycleController判断当前阶段
+            controller = self._bt_ctx.context._lifecycle_controller if self._bt_ctx.context else None
+            current_phase = controller.current_phase if controller else None
 
-                is_before_trading = (current_phase == LifecyclePhase.BEFORE_TRADING_START)
+            is_before_trading = (current_phase == LifecyclePhase.BEFORE_TRADING_START)
 
-                if is_before_trading:
-                    # before_trading_start阶段：返回前一交易日数据
-                    # searchsorted(side='left') 等价于 bisect_left: 当 dt_value 在数组中时
-                    # 返回该元素位置，pos-1 得到前一交易日
-                    pos = sorted_i8.searchsorted(dt_value, side='left')
-                    if pos > 0:
-                        self._current_idx = date_dict[sorted_i8[pos - 1]]
-                else:
-                    # handle_data阶段：返回当日数据
-                    if dt_value in date_dict:
-                        self._current_idx = date_dict[dt_value]
+            if is_before_trading:
+                # before_trading_start阶段：返回前一交易日数据
+                # searchsorted(side='left') 等价于 bisect_left: 当 dt_value 在数组中时
+                # 返回该元素位置，pos-1 得到前一交易日
+                pos = sorted_i8.searchsorted(dt_value, side='left')
+                if pos > 0:
+                    self._current_idx = date_dict[sorted_i8[pos - 1]]
+            else:
+                # handle_data阶段：返回当日数据
+                if dt_value in date_dict:
+                    self._current_idx = date_dict[dt_value]
 
-                # 优化:只有phase或idx变化时才重新加载
-                if (self._cached_phase != current_phase or
-                    self._cached_idx != self._current_idx or
-                    self._data is None):
-                    self._data = self._load_data()
-                    self._cached_phase = current_phase
-                    self._cached_idx = self._current_idx
+            # 优化:只有phase或idx变化时才重新加载
+            if (self._cached_phase != current_phase or
+                self._cached_idx != self._current_idx or
+                self._data is None):
+                self._data = self._load_data()
+                self._cached_phase = current_phase
+                self._cached_idx = self._current_idx
 
         if self._data is None:
             raise ValueError("股票 %s 在 %s 无可用数据" % (self.stock, self.current_date))
@@ -449,7 +455,7 @@ class Blotter:
         self.all_orders.append(order)
         return order
 
-    def cancel_order(self, order):
+    def cancel_order(self, order, status="cancelled"):
         """取消订单"""
         target = order
         if order not in self.open_orders:
@@ -463,13 +469,13 @@ class Blotter:
             )
         if target in self.open_orders:
             self.open_orders.remove(target)
-            target.status = 'cancelled'
+            target.status = status
             return True
         return False
 
 class Order(BaseModel):
     """订单对象"""
-    id: int | str = Field(..., description="订单号（支持整数或UUID字符串）")
+    id: Union[int, str] = Field(..., description="订单号（支持整数或UUID字符串）")
     dt: Optional[datetime] = Field(None, description="订单产生时间")
     symbol: str = Field(..., description="标的代码")
     amount: int = Field(..., description="下单数量（正数=买入，负数=卖出）")
@@ -478,6 +484,7 @@ class Order(BaseModel):
     entrust_no: str = Field(default='', description="委托编号")
     priceGear: Optional[int] = Field(default=None, description="盘口档位")
     status: str = Field(default='0', description="订单状态：'0'未报, '1'待报, '2'已报")
+    _trading_fee: float = PrivateAttr(default=0.0)
 
     model_config = {"arbitrary_types_allowed": True}
 

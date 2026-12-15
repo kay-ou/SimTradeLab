@@ -1,0 +1,137 @@
+"""Test evidence for every configured PTrade entrypoint, separate from support levels."""
+
+from tests.ptrade_api_contracts import PTRADE_API_CONTRACTS
+
+PTRADE_API_BEHAVIOR_TESTS = {
+    name: tuple(contract["behavior_tests"])
+    for name, contract in PTRADE_API_CONTRACTS.items()
+    if contract["behavior_tests"]
+}
+
+_GAPS = "tests/unit/test_api_behavior_gaps.py::"
+_INDICATORS = "tests/unit/test_api_indicators.py::"
+PTRADE_API_BEHAVIOR_TESTS.update(
+    {
+        "set_benchmark": (_GAPS + "test_set_benchmark_selects_and_registers_available_data",),
+        "set_commission": (
+            "tests/unit/test_trading_config_propagation.py::test_set_commission_controls_cash_cost_basis_and_trade_commission",
+        ),
+        "get_price": (
+            "tests/unit/test_api_date_index_contract.py::test_get_price_count_single_stock_contract_unchanged_by_prebuild",
+            "tests/unit/test_market_data_behavior_contracts.py::test_get_price_and_get_history_share_adjusted_price_contract",
+        ),
+        "get_market_detail": (_GAPS + "test_market_detail_filters_exchange_and_returns_names",),
+        "get_stock_info": (_GAPS + "test_stock_info_returns_requested_metadata_and_defaults",),
+        "get_stock_name": (_GAPS + "test_stock_name_preserves_requested_codes",),
+        "get_stock_status": (_GAPS + "test_stock_status_uses_asof_snapshot",),
+        "get_stock_blocks": (_GAPS + "test_stock_blocks_decodes_metadata",),
+        "get_index_stocks": (
+            "tests/unit/test_index_stocks_asof.py::test_explicit_historical_date_never_reads_later_snapshot",
+        ),
+        "get_industry_stocks": (_GAPS + "test_industry_stocks_groups_metadata",),
+        "get_Ashares": (_GAPS + "test_ashares_respects_listing_and_delisting_dates",),
+        "get_reits_list": (_GAPS + "test_reits_local_filter_respects_historical_universe",),
+        "get_trend_data": (_GAPS + "test_trend_local_minute_selection_is_date_bounded_and_copied",),
+        "get_all_trades_days": (
+            "tests/unit/test_api_date_index_contract.py::test_trade_day_helpers_follow_documented_bounds",
+        ),
+        "filter_stock_by_status": (_GAPS + "test_filter_stock_by_status_preserves_order_and_historical_date",),
+        "get_current_kline_count": (_GAPS + "test_current_kline_count_session_boundaries",),
+        "get_frequency": (_GAPS + "test_frequency_matches_backtest_context",),
+        "get_business_type": (_GAPS + "test_business_type_uses_context_and_uppercases",),
+        "is_trade": (_GAPS + "test_is_trade_is_false_in_local_backtest",),
+        "cancel_order": (
+            "tests/unit/test_api_complete.py::TestCancelOrderBehavior::test_cancel_order_accepts_order_id_and_updates_open_order_queries",
+        ),
+        "get_open_orders": (
+            "tests/unit/test_api_complete.py::TestCancelOrderBehavior::test_cancel_order_accepts_order_id_and_updates_open_order_queries",
+        ),
+        "get_user_name": (_GAPS + "test_user_name_is_explicitly_simulated",),
+        "get_research_path": (_GAPS + "test_research_path_uses_configured_strategy_root",),
+        "get_trades_file": (_GAPS + "test_trades_file_exports_actual_current_day_fills",),
+        "get_MACD": (_INDICATORS + "test_macd_linear_prices",),
+        "get_KDJ": (_INDICATORS + "test_kdj_linear_prices",),
+        "get_RSI": (_INDICATORS + "test_rsi_monotonic_prices",),
+        "get_CCI": (_INDICATORS + "test_cci_linear_typical_prices",),
+        "run_interval": (_GAPS + "test_run_interval_remains_inactive_in_backtest",),
+        "set_parameters": (_GAPS + "test_set_parameters_merges_values_and_preserves_broker_profile",),
+        "get_opt_objects": (_GAPS + "test_option_queries_keep_local_placeholders",),
+        "get_opt_last_dates": (_GAPS + "test_option_queries_keep_local_placeholders",),
+        "get_opt_contracts": (_GAPS + "test_option_queries_keep_local_placeholders",),
+        "get_contract_info": (_GAPS + "test_option_queries_keep_local_placeholders",),
+    }
+)
+
+# Explicit valid calls: adding an API must require a deliberate test decision.
+PTRADE_UNSUPPORTED_CALLS = {
+    "after_trading_cancel_order": ("order-id",),
+    "after_trading_order": ("600000.SS", 100, 10.0),
+    "buy_close": ("IF88", 1),
+    "buy_open": ("IF88", 1),
+    "cancel_order_ex": ({"order_id": "order-id"},),
+    "close_prepared": ("10000001.XSHO", 1),
+    "debt_to_stock_order": ("600000.SS", 100),
+    "etf_basket_order": ("510300.SS", 100),
+    "etf_purchase_redemption": ("510300.SS", 100),
+    "get_all_orders": (),
+    "get_assure_security_list": (),
+    "get_cb_info": (),
+    "get_cb_list": (),
+    "get_covered_lock_amount": ("10000001.XSHO",),
+    "get_covered_unlock_amount": ("10000001.XSHO",),
+    "get_deliver": ("2024-01-01", "2024-01-05"),
+    "get_dominant_contract": ("IF88",),
+    "get_enslo_security_info": (),
+    "get_etf_info": ("510300.SS",),
+    "get_etf_list": (),
+    "get_etf_stock_info": ("510300.SS", "600000.SS"),
+    "get_etf_stock_list": ("510300.SS",),
+    "get_fundjour": ("2024-01-01", "2024-01-05"),
+    "get_gear_price": ("600000.SS",),
+    "get_individual_entrust": (),
+    "get_individual_transaction": (),
+    "get_individual_transcation": (),
+    "get_instruments": (),
+    "get_ipo_stocks": (),
+    "get_margin_assert": (),
+    "get_margin_asset": (),
+    "get_margin_contract": (),
+    "get_margin_contractreal": (),
+    "get_margin_entrans_amount": ("600000.SS",),
+    "get_margin_rate": ("IF",),
+    "get_margincash_close_amount": ("600000.SS",),
+    "get_margincash_open_amount": ("600000.SS",),
+    "get_margincash_stocks": (),
+    "get_marginsec_close_amount": ("600000.SS",),
+    "get_marginsec_open_amount": ("600000.SS",),
+    "get_marginsec_stocks": (),
+    "get_snapshot": ("600000.SS",),
+    "get_sort_msg": (),
+    "get_tick_direction": (),
+    "get_trade_name": (),
+    "ipo_stocks_order": (),
+    "margin_trade": ("600000.SS", 100),
+    "margincash_close": ("600000.SS", 100),
+    "margincash_direct_refund": (1000.0,),
+    "margincash_open": ("600000.SS", 100),
+    "marginsec_close": ("600000.SS", 100),
+    "marginsec_direct_refund": ("600000.SS", 100),
+    "marginsec_open": ("600000.SS", 100),
+    "open_prepared": ("10000001.XSHO", 1),
+    "option_buy_close": ("10000001.XSHO", 1),
+    "option_buy_open": ("10000001.XSHO", 1),
+    "option_covered_lock": ("10000001.XSHO", 1),
+    "option_covered_unlock": ("10000001.XSHO", 1),
+    "option_exercise": ("10000001.XSHO", 1),
+    "option_sell_close": ("10000001.XSHO", 1),
+    "option_sell_open": ("10000001.XSHO", 1),
+    "order_market": ("600000.SS", 100, 0),
+    "order_tick": ("600000.SS", 100),
+    "permission_test": (),
+    "sell_close": ("IF88", 1),
+    "sell_open": ("IF88", 1),
+    "send_email": ("subject", "body"),
+    "send_qywx": ("message",),
+    "set_future_commission": ("IF", 0.0001),
+    "set_margin_rate": ("IF", 0.1),
+}

@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 """
 Object模块高级测试 - 提升覆盖率
 """
 
-import pytest
 from datetime import datetime
 
 from simtradelab.ptrade.object import Position
@@ -54,8 +52,6 @@ class TestPortfolioAdvanced:
 
     def test_portfolio_available_cash_after_buy(self, portfolio):
         """测试买入后的可用现金"""
-        initial_cash = portfolio.cash
-
         # 添加仓位会减少现金
         portfolio.add_position(
             stock='600000.SH',

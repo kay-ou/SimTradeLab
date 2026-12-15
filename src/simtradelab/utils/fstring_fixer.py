@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -92,7 +91,7 @@ def fix_fstring_in_file(filepath):
         tuple: (是否成功, 修复后的代码或错误信息)
     """
     try:
-        with open(filepath, 'r', encoding='utf-8') as f:
+        with open(filepath, encoding='utf-8') as f:
             code = f.read()
     except Exception as e:
         return False, "读取文件失败: {}".format(str(e))

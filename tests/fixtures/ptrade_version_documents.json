@@ -1,0 +1,2609 @@
+{
+  "schema_version": 1,
+  "versions": {
+    "community": {
+      "sha256": "58f74d8793b54519ce780e59356889b8def6c8914d8fdbc768c520a998a9d4ed",
+      "version": "PBOXQT1.0V202202.00.005",
+      "apis": {
+        "set_universe": {
+          "line": 1324,
+          "signature": "set_universe(security_list)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "set_benchmark": {
+          "line": 1363,
+          "signature": "set_benchmark(sids)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "set_commission": {
+          "line": 1406,
+          "signature": "set_commission(commission_ratio=0.0003, min_commission=5.0, type=\"STOCK\")",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_fixed_slippage": {
+          "line": 1453,
+          "signature": "set_fixed_slippage(fixedslippage=0.0)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_slippage": {
+          "line": 1492,
+          "signature": "set_slippage(slippage=0.1)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_volume_ratio": {
+          "line": 1531,
+          "signature": "set_volume_ratio(volume_ratio=0.25)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_limit_mode": {
+          "line": 1570,
+          "signature": "set_limit_mode(limit_mode='LIMIT')",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_yesterday_position": {
+          "line": 1611,
+          "signature": "set_yesterday_position(poslist)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_parameters": {
+          "line": 1669,
+          "signature": "set_parameters(**kwargs)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "set_email_info": {
+          "line": 1756,
+          "signature": "set_email_info(email_address, smtp_code, email_subject)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "run_daily": {
+          "line": 1805,
+          "signature": "run_daily(context, func, time='9:31')",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "run_interval": {
+          "line": 1856,
+          "signature": "run_interval(context, func, seconds=10)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_trading_day": {
+          "line": 1911,
+          "signature": "get_trading_day(day)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_all_trades_days": {
+          "line": 1957,
+          "signature": "get_all_trades_days(date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_trade_days": {
+          "line": 2003,
+          "signature": "get_trade_days(start_date=None, end_date=None, count=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_market_list": {
+          "line": 2080,
+          "signature": "get_market_list()",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_market_detail": {
+          "line": 2135,
+          "signature": "get_market_detail(finance_mic)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_cb_list": {
+          "line": 2190,
+          "signature": "get_cb_list()",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_cb_info": {
+          "line": 2245,
+          "signature": "get_cb_info()",
+          "mode": "该函数仅在研究、交易模块可用"
+        },
+        "get_reits_list": {
+          "line": 2298,
+          "signature": "get_reits_list(date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_history": {
+          "line": 2348,
+          "signature": "get_history(count, frequency='1d', field='close', security_list=None, fq=None, include=False, fill='nan', is_dict=False)",
+          "mode": "该函数仅在回测、交易、研究模块可用"
+        },
+        "get_price": {
+          "line": 2555,
+          "signature": "get_price(security, start_date=None, end_date=None, frequency='1d', fields=None, fq=None, count=None, is_dict=False)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_individual_entrust": {
+          "line": 2746,
+          "signature": "get_individual_entrust(stocks=None, data_count=50, start_pos=0, search_direction=1, is_dict=False)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_individual_transaction": {
+          "line": 2850,
+          "signature": "get_individual_transaction(stocks=None, data_count=50, start_pos=0, search_direction=1, is_dict=False)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_tick_direction": {
+          "line": 2986,
+          "signature": "get_tick_direction(symbols=None, query_date=0, start_pos=0, search_direction=1, data_count=50)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_sort_msg": {
+          "line": 3054,
+          "signature": "get_sort_msg(sort_type_grp=None, sort_field_name=None, sort_type=1, data_count=100)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_etf_info": {
+          "line": 3194,
+          "signature": "get_etf_info(etf_code)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_etf_stock_info": {
+          "line": 3259,
+          "signature": "get_etf_stock_info(etf_code,security)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_gear_price": {
+          "line": 3323,
+          "signature": "get_gear_price(sids)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_snapshot": {
+          "line": 3409,
+          "signature": "get_snapshot(security)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_trend_data": {
+          "line": 3523,
+          "signature": "get_trend_data(date=None, stocks=None, market=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_name": {
+          "line": 3583,
+          "signature": "get_stock_name(stocks)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_info": {
+          "line": 3629,
+          "signature": "get_stock_info(stocks, field=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_status": {
+          "line": 3705,
+          "signature": "get_stock_status(stocks, query_type='ST', query_date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_exrights": {
+          "line": 3770,
+          "signature": "get_stock_exrights(stock_code, date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_blocks": {
+          "line": 3905,
+          "signature": "get_stock_blocks(stock_code)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_index_stocks": {
+          "line": 3953,
+          "signature": "get_index_stocks(index_code,date)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_etf_stock_list": {
+          "line": 4010,
+          "signature": "get_etf_stock_list(etf_code)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_industry_stocks": {
+          "line": 4056,
+          "signature": "get_industry_stocks(industry_code)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_fundamentals": {
+          "line": 4104,
+          "signature": "get_fundamentals(security, table, fields = None, date = None, start_year = None, end_year = None, report_types = None, date_type = None, merge_type = None)",
+          "mode": "该函数可在研究、回测、交易模块使用"
+        },
+        "get_Ashares": {
+          "line": 4243,
+          "signature": "get_Ashares(date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_etf_list": {
+          "line": 4293,
+          "signature": "get_etf_list()",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_trades_file": {
+          "line": 4336,
+          "signature": "get_trades_file(save_path='')",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "convert_position_from_csv": {
+          "line": 4405,
+          "signature": "convert_position_from_csv(path)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "get_user_name": {
+          "line": 4473,
+          "signature": "get_user_name()",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_deliver": {
+          "line": 4514,
+          "signature": "get_deliver(start_date, end_date)",
+          "mode": "该函数仅在交易模块使用；仅支持before_trading_start和after_trading_end阶段调用"
+        },
+        "get_fundjour": {
+          "line": 4567,
+          "signature": "get_fundjour(start_date, end_date)",
+          "mode": "该函数仅在交易模块使用；仅支持before_trading_start和after_trading_end阶段调用"
+        },
+        "get_research_path": {
+          "line": 4620,
+          "signature": "get_research_path()",
+          "mode": "该函数可在回测、交易模块使用"
+        },
+        "get_trade_name": {
+          "line": 4658,
+          "signature": "get_trade_name()",
+          "mode": "该函数仅在交易模块使用"
+        },
+        "get_lucky_info": {
+          "line": 4695,
+          "signature": "get_lucky_info(start_date, end_date)",
+          "mode": "该函数仅在交易模块使用，对接jz_ufx不支持该函数"
+        },
+        "order": {
+          "line": 4754,
+          "signature": "order(security, amount, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_target": {
+          "line": 4812,
+          "signature": "order_target(security, amount, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_value": {
+          "line": 4869,
+          "signature": "order_value(security, value, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_target_value": {
+          "line": 4919,
+          "signature": "order_target_value(security, value, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_market": {
+          "line": 4977,
+          "signature": "order_market(security, amount, market_type, limit_price=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "ipo_stocks_order": {
+          "line": 5032,
+          "signature": "ipo_stocks_order(market_type=None, black_stocks=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "after_trading_order": {
+          "line": 5103,
+          "signature": "after_trading_order(security, amount, entrust_price)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "after_trading_cancel_order": {
+          "line": 5162,
+          "signature": "after_trading_cancel_order(order_param)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "etf_basket_order": {
+          "line": 5222,
+          "signature": "etf_basket_order(etf_code ,amount, price_style=None, position=True, info=None)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "etf_purchase_redemption": {
+          "line": 5274,
+          "signature": "etf_purchase_redemption(etf_code,amount,limit_price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_positions": {
+          "line": 5316,
+          "signature": "get_positions(security)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_tick": {
+          "line": 5364,
+          "signature": "order_tick(sid, amount, priceGear='1', limit_price=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "cancel_order": {
+          "line": 5418,
+          "signature": "cancel_order(order_param)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "cancel_order_ex": {
+          "line": 5458,
+          "signature": "cancel_order_ex(order_param)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "debt_to_stock_order": {
+          "line": 5507,
+          "signature": "debt_to_stock_order(security, amount)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_open_orders": {
+          "line": 5555,
+          "signature": "get_open_orders(security=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_order": {
+          "line": 5601,
+          "signature": "get_order(order_id)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_orders": {
+          "line": 5642,
+          "signature": "get_orders(security=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_all_orders": {
+          "line": 5682,
+          "signature": "get_all_orders(security=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_trades": {
+          "line": 5739,
+          "signature": "get_trades()",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_position": {
+          "line": 5790,
+          "signature": "get_position(security)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "margin_trade": {
+          "line": 5832,
+          "signature": "margin_trade(security, amount, limit_price=None, market_type=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融回测、两融交易模块可用。"
+        },
+        "margincash_open": {
+          "line": 5887,
+          "signature": "margincash_open(security, amount, limit_price=None, market_type=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "margincash_close": {
+          "line": 5940,
+          "signature": "margincash_close(security, amount, limit_price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "margincash_direct_refund": {
+          "line": 5983,
+          "signature": "margincash_direct_refund(value)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "marginsec_open": {
+          "line": 6023,
+          "signature": "marginsec_open(security, amount, limit_price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "marginsec_close": {
+          "line": 6066,
+          "signature": "marginsec_close(security, amount, limit_price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "marginsec_direct_refund": {
+          "line": 6109,
+          "signature": "marginsec_direct_refund(security, amount)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margincash_stocks": {
+          "line": 6152,
+          "signature": "get_margincash_stocks()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_marginsec_stocks": {
+          "line": 6191,
+          "signature": "get_marginsec_stocks()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_contract": {
+          "line": 6230,
+          "signature": "get_margin_contract()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_contractreal": {
+          "line": 6306,
+          "signature": "get_margin_contractreal()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_assert": {
+          "line": 6370,
+          "signature": "get_margin_assert()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_assure_security_list": {
+          "line": 6426,
+          "signature": "get_assure_security_list()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margincash_open_amount": {
+          "line": 6465,
+          "signature": "get_margincash_open_amount(security, price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margincash_close_amount": {
+          "line": 6508,
+          "signature": "get_margincash_close_amount(security, price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_marginsec_open_amount": {
+          "line": 6551,
+          "signature": "get_marginsec_open_amount(security, price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_marginsec_close_amount": {
+          "line": 6594,
+          "signature": "get_marginsec_close_amount(security, price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_entrans_amount": {
+          "line": 6637,
+          "signature": "get_margin_entrans_amount(security)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_enslo_security_info": {
+          "line": 6678,
+          "signature": "get_enslo_security_info(cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_crdt_fund": {
+          "line": 6732,
+          "signature": "get_crdt_fund(cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "buy_open": {
+          "line": 6786,
+          "signature": "buy_open(contract, amount, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "sell_close": {
+          "line": 6833,
+          "signature": "sell_close(contract, amount, limit_price=None, close_today=False)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "sell_open": {
+          "line": 6883,
+          "signature": "sell_open(contract, amount, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "buy_close": {
+          "line": 6930,
+          "signature": "buy_close(contract, amount, limit_price=None, close_today=False)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_margin_rate": {
+          "line": 6982,
+          "signature": "get_margin_rate(transaction_code)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "get_instruments": {
+          "line": 7025,
+          "signature": "get_instruments(contract)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "set_future_commission": {
+          "line": 7080,
+          "signature": "set_future_commission(transaction_code, commission)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_margin_rate": {
+          "line": 7125,
+          "signature": "set_margin_rate(transaction_code, margin_rate)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_MACD": {
+          "line": 7167,
+          "signature": "get_MACD(close, short=12, long=26, m=9)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_KDJ": {
+          "line": 7215,
+          "signature": "get_KDJ(high, low, close, n=9, m1=3, m2=3)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_RSI": {
+          "line": 7269,
+          "signature": "get_RSI(close, n=6)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_CCI": {
+          "line": 7307,
+          "signature": "get_CCI(close, n=14)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "log": {
+          "line": 7353,
+          "signature": "log(content)",
+          "mode": "该函数仅在回测、交易模块可用。"
+        },
+        "is_trade": {
+          "line": 7399,
+          "signature": "is_trade()",
+          "mode": "该函数仅在回测、交易模块可用。"
+        },
+        "check_limit": {
+          "line": 7441,
+          "signature": "check_limit(security)",
+          "mode": "该函数仅在交易模块可用。"
+        },
+        "send_email": {
+          "line": 7488,
+          "signature": "send_email(send_email_info, get_email_info, smtp_code, info='', path='', subject='')",
+          "mode": "该函数仅在交易模块可用。"
+        },
+        "send_qywx": {
+          "line": 7540,
+          "signature": "send_qywx(corp_id, secret, agent_id, info='', path='', toparty='', touser= '', totag= '')",
+          "mode": "该函数仅在交易模块可用。"
+        },
+        "permission_test": {
+          "line": 7600,
+          "signature": "permission_test(account=None, end_date=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "create_dir": {
+          "line": 7649,
+          "signature": "create_dir(user_path=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_frequency": {
+          "line": 7690,
+          "signature": "get_frequency()",
+          "mode": "该函数在回测、交易模块可用"
+        },
+        "get_business_type": {
+          "line": 7727,
+          "signature": "get_business_type()",
+          "mode": "该函数在回测、交易模块可用"
+        },
+        "get_current_kline_count": {
+          "line": 7783,
+          "signature": "get_current_kline_count()",
+          "mode": "该函数在回测、交易、研究模块可用"
+        },
+        "filter_stock_by_status": {
+          "line": 7821,
+          "signature": "filter_stock_by_status(stocks, filter_type=[\"ST\", \"HALT\", \"DELISTING\"], query_date=None)",
+          "mode": "该函数在回测、交易、研究模块可用"
+        },
+        "check_strategy": {
+          "line": 7873,
+          "signature": "check_strategy(strategy_content=None, strategy_path=None)",
+          "mode": "该函数在研究模块可用"
+        },
+        "fund_transfer": {
+          "line": 8027,
+          "signature": "fund_transfer(trans_direction, occur_balance, exchange_type=\"1\")",
+          "mode": "该函数仅在股票交易模块可用"
+        },
+        "market_fund_transfer": {
+          "line": 8075,
+          "signature": "market_fund_transfer(exchange_type, occur_balance)",
+          "mode": "该函数仅在股票交易模块可用"
+        }
+      },
+      "source_path": "docs/original/Ptrade社区.md",
+      "source_kind": "original_document_snapshot",
+      "source_id": "ptrade-original-community"
+    },
+    "guosheng": {
+      "sha256": "27c9ad5b53e4cfa1f14271fba515d6c846013c57eefb282b4cf0513cc0e2895f",
+      "version": "PBOXQT1.0V202202.01.016",
+      "apis": {
+        "set_universe": {
+          "line": 1135,
+          "signature": "set_universe(security_list)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "set_benchmark": {
+          "line": 1174,
+          "signature": "set_benchmark(sids)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "set_commission": {
+          "line": 1217,
+          "signature": "set_commission(commission_ratio=0.0003, min_commission=5.0, type=\"STOCK\")",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_fixed_slippage": {
+          "line": 1264,
+          "signature": "set_fixed_slippage(fixedslippage=0.0)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_slippage": {
+          "line": 1303,
+          "signature": "set_slippage(slippage=0.001)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_volume_ratio": {
+          "line": 1342,
+          "signature": "set_volume_ratio(volume_ratio=0.25)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_limit_mode": {
+          "line": 1381,
+          "signature": "set_limit_mode(limit_mode='LIMIT')",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_yesterday_position": {
+          "line": 1422,
+          "signature": "set_yesterday_position(poslist)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_parameters": {
+          "line": 1480,
+          "signature": "set_parameters(**kwargs)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "run_daily": {
+          "line": 1547,
+          "signature": "run_daily(context, func, time='9:31')",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "run_interval": {
+          "line": 1598,
+          "signature": "run_interval(context, func, seconds=10)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_trading_day": {
+          "line": 1653,
+          "signature": "get_trading_day(day)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_all_trades_days": {
+          "line": 1699,
+          "signature": "get_all_trades_days(date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_trade_days": {
+          "line": 1745,
+          "signature": "get_trade_days(start_date=None, end_date=None, count=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_market_list": {
+          "line": 1822,
+          "signature": "get_market_list()",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_market_detail": {
+          "line": 1877,
+          "signature": "get_market_detail(finance_mic)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_cb_list": {
+          "line": 1932,
+          "signature": "get_cb_list()",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_history": {
+          "line": 1989,
+          "signature": "get_history(count, frequency='1d', field='close', security_list=None, fq=None, include=False, fill='nan')",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_price": {
+          "line": 2170,
+          "signature": "get_price(security, start_date=None, end_date=None, frequency='1d', fields=None, fq=None, count=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_individual_entrust": {
+          "line": 2323,
+          "signature": "get_individual_entrust(stocks=None, data_count=50, start_pos=0, search_direction=1)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_individual_transcation": {
+          "line": 2392,
+          "signature": "get_individual_transcation(stocks=None, data_count=50, start_pos=0, search_direction=1)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_tick_direction": {
+          "line": 2465,
+          "signature": "get_tick_direction(symbols=None, query_date=0, start_pos=0, search_direction=1, data_count=50)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_sort_msg": {
+          "line": 2533,
+          "signature": "get_sort_msg(sort_type_grp=None, sort_field_name=None, sort_type=1, data_count=100)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_etf_info": {
+          "line": 2637,
+          "signature": "get_etf_info(etf_code)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_etf_stock_info": {
+          "line": 2702,
+          "signature": "get_etf_stock_info(etf_code,security)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_gear_price": {
+          "line": 2766,
+          "signature": "get_gear_price(sids)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_snapshot": {
+          "line": 2823,
+          "signature": "get_snapshot(security)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_stock_name": {
+          "line": 2936,
+          "signature": "get_stock_name(stocks)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_info": {
+          "line": 2982,
+          "signature": "get_stock_info(stocks, field=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_status": {
+          "line": 3034,
+          "signature": "get_stock_status(stocks, query_type='ST', query_date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_exrights": {
+          "line": 3099,
+          "signature": "get_stock_exrights(stock_code, date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_blocks": {
+          "line": 3234,
+          "signature": "get_stock_blocks(stock_code)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_index_stocks": {
+          "line": 3284,
+          "signature": "get_index_stocks(index_code,date)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_etf_stock_list": {
+          "line": 3341,
+          "signature": "get_etf_stock_list(etf_code)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_industry_stocks": {
+          "line": 3387,
+          "signature": "get_industry_stocks(industry_code)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_fundamentals": {
+          "line": 3435,
+          "signature": "get_fundamentals(security, table, fields = None, date = None, start_year = None, end_year = None, report_types = None, date_type = None, merge_type = None)",
+          "mode": "该函数可在研究、回测、交易模块使用",
+          "financial_variants": [
+            {
+              "source_path": "docs/original/Ptrade财务数据国盛.md",
+              "line": 23,
+              "signature": "get_fundamentals(security, 'valuation', fields=None, date=None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据国盛.md",
+              "line": 94,
+              "signature": "get_fundamentals(security, 'balance_statement',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None, merge_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据国盛.md",
+              "line": 244,
+              "signature": "get_fundamentals(security, 'income_statement',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None, merge_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据国盛.md",
+              "line": 336,
+              "signature": "get_fundamentals(security,'cashflow_statement',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None, merge_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据国盛.md",
+              "line": 456,
+              "signature": "get_fundamentals(security,'growth_ability',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据国盛.md",
+              "line": 514,
+              "signature": "get_fundamentals(security,'profit_ability',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据国盛.md",
+              "line": 594,
+              "signature": "get_fundamentals(security,'eps',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据国盛.md",
+              "line": 655,
+              "signature": "get_fundamentals(security,'operating_ability',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据国盛.md",
+              "line": 706,
+              "signature": "get_fundamentals(security,'debt_paying_ability',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None)"
+            }
+          ]
+        },
+        "get_Ashares": {
+          "line": 3574,
+          "signature": "get_Ashares(date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_etf_list": {
+          "line": 3624,
+          "signature": "get_etf_list()",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_trades_file": {
+          "line": 3667,
+          "signature": "get_trades_file(save_path='')",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "convert_position_from_csv": {
+          "line": 3736,
+          "signature": "convert_position_from_csv(path)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "get_user_name": {
+          "line": 3804,
+          "signature": "get_user_name()",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_deliver": {
+          "line": 3845,
+          "signature": "get_deliver(start_date, end_date)",
+          "mode": "该函数仅在交易模块使用；仅支持before_trading_start和after_trading_end阶段调用"
+        },
+        "get_fundjour": {
+          "line": 3898,
+          "signature": "get_fundjour(start_date, end_date)",
+          "mode": "该函数仅在交易模块使用；仅支持before_trading_start和after_trading_end阶段调用"
+        },
+        "get_research_path": {
+          "line": 3951,
+          "signature": "get_research_path()",
+          "mode": "该函数可在回测、交易模块使用"
+        },
+        "get_trade_name": {
+          "line": 3989,
+          "signature": "get_trade_name()",
+          "mode": "该函数仅在交易模块使用"
+        },
+        "order": {
+          "line": 4032,
+          "signature": "order(security, amount, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_target": {
+          "line": 4090,
+          "signature": "order_target(security, amount, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_value": {
+          "line": 4147,
+          "signature": "order_value(security, value, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_target_value": {
+          "line": 4197,
+          "signature": "order_target_value(security, value, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_market": {
+          "line": 4255,
+          "signature": "order_market(security, amount, market_type, limit_price=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "ipo_stocks_order": {
+          "line": 4331,
+          "signature": "ipo_stocks_order(market_type=None, black_stocks=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "after_trading_order": {
+          "line": 4402,
+          "signature": "after_trading_order(security, amount, entrust_price)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "after_trading_cancel_order": {
+          "line": 4461,
+          "signature": "after_trading_cancel_order(order_param)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "etf_basket_order": {
+          "line": 4521,
+          "signature": "etf_basket_order(etf_code ,amount, price_style=None, position=True, info=None)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "etf_purchase_redemption": {
+          "line": 4573,
+          "signature": "etf_purchase_redemption(etf_code,amount,limit_price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_positions": {
+          "line": 4615,
+          "signature": "get_positions(security)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_tick": {
+          "line": 4663,
+          "signature": "order_tick(sid, amount, priceGear='1', limit_price=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "cancel_order": {
+          "line": 4717,
+          "signature": "cancel_order(order_param)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "cancel_order_ex": {
+          "line": 4757,
+          "signature": "cancel_order_ex(order_param)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "debt_to_stock_order": {
+          "line": 4806,
+          "signature": "debt_to_stock_order(security, amount)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_open_orders": {
+          "line": 4854,
+          "signature": "get_open_orders(security=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_order": {
+          "line": 4900,
+          "signature": "get_order(order_id)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_orders": {
+          "line": 4941,
+          "signature": "get_orders(security=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_all_orders": {
+          "line": 4981,
+          "signature": "get_all_orders(security=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_trades": {
+          "line": 5030,
+          "signature": "get_trades()",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_position": {
+          "line": 5104,
+          "signature": "get_position(security)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "margin_trade": {
+          "line": 5146,
+          "signature": "margin_trade(security, amount, limit_price=None, market_type=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融回测、两融交易模块可用。"
+        },
+        "margincash_open": {
+          "line": 5210,
+          "signature": "margincash_open(security, amount, limit_price=None, market_type=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "margincash_close": {
+          "line": 5263,
+          "signature": "margincash_close(security, amount, limit_price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "margincash_direct_refund": {
+          "line": 5306,
+          "signature": "margincash_direct_refund(value)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "marginsec_open": {
+          "line": 5346,
+          "signature": "marginsec_open(security, amount, limit_price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "marginsec_close": {
+          "line": 5389,
+          "signature": "marginsec_close(security, amount, limit_price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "marginsec_direct_refund": {
+          "line": 5432,
+          "signature": "marginsec_direct_refund(security, amount)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margincash_stocks": {
+          "line": 5475,
+          "signature": "get_margincash_stocks()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_marginsec_stocks": {
+          "line": 5514,
+          "signature": "get_marginsec_stocks()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_contract": {
+          "line": 5553,
+          "signature": "get_margin_contract()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_contractreal": {
+          "line": 5629,
+          "signature": "get_margin_contractreal()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_assert": {
+          "line": 5693,
+          "signature": "get_margin_assert()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_assure_security_list": {
+          "line": 5749,
+          "signature": "get_assure_security_list()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margincash_open_amount": {
+          "line": 5788,
+          "signature": "get_margincash_open_amount(security, price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margincash_close_amount": {
+          "line": 5831,
+          "signature": "get_margincash_close_amount(security, price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_marginsec_open_amount": {
+          "line": 5874,
+          "signature": "get_marginsec_open_amount(security, price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_marginsec_close_amount": {
+          "line": 5917,
+          "signature": "get_marginsec_close_amount(security, price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_entrans_amount": {
+          "line": 5960,
+          "signature": "get_margin_entrans_amount(security)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "buy_open": {
+          "line": 6646,
+          "signature": "buy_open(contract, amount, limit_price=None)",
+          "mode": "该函数仅在交易模块可用",
+          "variants": [
+            {
+              "source_path": "docs/original/Ptrade国盛.md",
+              "line": 6005,
+              "signature": "buy_open(contract, amount, limit_price=None)"
+            }
+          ]
+        },
+        "sell_close": {
+          "line": 6691,
+          "signature": "sell_close(contract, amount, limit_price=None)",
+          "mode": "该函数仅在交易模块可用",
+          "variants": [
+            {
+              "source_path": "docs/original/Ptrade国盛.md",
+              "line": 6052,
+              "signature": "sell_close(contract, amount, limit_price=None, close_today=False)"
+            }
+          ]
+        },
+        "sell_open": {
+          "line": 6735,
+          "signature": "sell_open(contract, amount, limit_price=None)",
+          "mode": "该函数仅在交易模块可用",
+          "variants": [
+            {
+              "source_path": "docs/original/Ptrade国盛.md",
+              "line": 6102,
+              "signature": "sell_open(contract, amount, limit_price=None)"
+            }
+          ]
+        },
+        "buy_close": {
+          "line": 6780,
+          "signature": "buy_close(contract, amount, limit_price=None)",
+          "mode": "该函数仅在交易模块可用",
+          "variants": [
+            {
+              "source_path": "docs/original/Ptrade国盛.md",
+              "line": 6149,
+              "signature": "buy_close(contract, amount, limit_price=None, close_today=False)"
+            }
+          ]
+        },
+        "get_margin_rate": {
+          "line": 6201,
+          "signature": "get_margin_rate(transaction_code)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "get_instruments": {
+          "line": 6244,
+          "signature": "get_instruments(contract)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "set_future_commission": {
+          "line": 6299,
+          "signature": "set_future_commission(transaction_code, commission)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_margin_rate": {
+          "line": 6344,
+          "signature": "set_margin_rate(transaction_code, margin_rate)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_opt_objects": {
+          "line": 6386,
+          "signature": "get_opt_objects(date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_opt_last_dates": {
+          "line": 6427,
+          "signature": "get_opt_last_dates(security, date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_opt_contracts": {
+          "line": 6470,
+          "signature": "get_opt_contracts(security, date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_contract_info": {
+          "line": 6513,
+          "signature": "get_contract_info(contract)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_covered_lock_amount": {
+          "line": 6566,
+          "signature": "get_covered_lock_amount(code)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_covered_unlock_amount": {
+          "line": 6605,
+          "signature": "get_covered_unlock_amount(code)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "open_prepared": {
+          "line": 6824,
+          "signature": "open_prepared(contract, amount, limit_price=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "close_prepared": {
+          "line": 6870,
+          "signature": "close_prepared(contract, amount, limit_price=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "option_exercise": {
+          "line": 6916,
+          "signature": "option_exercise(contract, amount)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "option_covered_lock": {
+          "line": 6958,
+          "signature": "option_covered_lock(code, amount)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "option_covered_unlock": {
+          "line": 6998,
+          "signature": "option_covered_unlock(code, amount)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_MACD": {
+          "line": 7042,
+          "signature": "get_MACD(close, short=12, long=26, m=9)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_KDJ": {
+          "line": 7090,
+          "signature": "get_KDJ(high, low, close, n=9, m1=3, m2=3)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_RSI": {
+          "line": 7144,
+          "signature": "get_RSI(close, n=6)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_CCI": {
+          "line": 7182,
+          "signature": "get_CCI(close, n=14)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "log": {
+          "line": 7228,
+          "signature": "log(content)",
+          "mode": "该函数仅在回测、交易模块可用。"
+        },
+        "is_trade": {
+          "line": 7274,
+          "signature": "is_trade()",
+          "mode": "该函数仅在回测、交易模块可用。"
+        },
+        "check_limit": {
+          "line": 7316,
+          "signature": "check_limit(security)",
+          "mode": "该函数仅在交易模块可用。"
+        },
+        "send_email": {
+          "line": 7365,
+          "signature": "send_email(send_email_info, get_email_info, smtp_code, info='', path='', subject='')",
+          "mode": "该函数仅在交易模块可用。"
+        },
+        "permission_test": {
+          "line": 7477,
+          "signature": "permission_test(account=None, end_date=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "create_dir": {
+          "line": 7526,
+          "signature": "create_dir(user_path=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        }
+      },
+      "source_path": "docs/original/Ptrade国盛.md",
+      "source_kind": "original_document_snapshot",
+      "financial_source": {
+        "source_path": "docs/original/Ptrade财务数据国盛.md",
+        "sha256": "42c2735eff0b78f40ef986d34e9519328a2bc0782fc0eb46e58e7807d13ecbd5"
+      },
+      "live_verification": {
+        "checked_on": "2026-12-15",
+        "sha256": "a87212a9c2e223e553ecf8ac2ddd4b94fa1647bf4a07d6d5048e22fadf57fdb8",
+        "version_found": true
+      },
+      "source_id": "ptrade-original-guosheng"
+    },
+    "dongguan": {
+      "sha256": "b9df66601c3e71ed06264bb6d2848467f14643f05d5f9ac785e64e94a164a5f5",
+      "version": "PBOXQT1.0V202202.01.041",
+      "apis": {
+        "set_universe": {
+          "line": 1145,
+          "signature": "set_universe(security_list)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "set_benchmark": {
+          "line": 1184,
+          "signature": "set_benchmark(sids)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "set_commission": {
+          "line": 1227,
+          "signature": "set_commission(commission_ratio=0.0003, min_commission=5.0, type=\"STOCK\")",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_fixed_slippage": {
+          "line": 1274,
+          "signature": "set_fixed_slippage(fixedslippage=0.0)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_slippage": {
+          "line": 1313,
+          "signature": "set_slippage(slippage=0.001)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_volume_ratio": {
+          "line": 1352,
+          "signature": "set_volume_ratio(volume_ratio=0.25)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_limit_mode": {
+          "line": 1391,
+          "signature": "set_limit_mode(limit_mode='LIMIT')",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_yesterday_position": {
+          "line": 1432,
+          "signature": "set_yesterday_position(poslist)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_parameters": {
+          "line": 1490,
+          "signature": "set_parameters(**kwargs)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "run_daily": {
+          "line": 1557,
+          "signature": "run_daily(context, func, time='9:31')",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "run_interval": {
+          "line": 1608,
+          "signature": "run_interval(context, func, seconds=10)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_trading_day": {
+          "line": 1663,
+          "signature": "get_trading_day(day)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_all_trades_days": {
+          "line": 1709,
+          "signature": "get_all_trades_days(date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_trade_days": {
+          "line": 1755,
+          "signature": "get_trade_days(start_date=None, end_date=None, count=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_market_list": {
+          "line": 1832,
+          "signature": "get_market_list()",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_market_detail": {
+          "line": 1887,
+          "signature": "get_market_detail(finance_mic)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_cb_list": {
+          "line": 1942,
+          "signature": "get_cb_list()",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_history": {
+          "line": 1999,
+          "signature": "get_history(count, frequency='1d', field='close', security_list=None, fq=None, include=False, fill='nan', is_dict=False)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_price": {
+          "line": 2182,
+          "signature": "get_price(security, start_date=None, end_date=None, frequency='1d', fields=None, fq=None, count=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_individual_entrust": {
+          "line": 2335,
+          "signature": "get_individual_entrust(stocks=None, data_count=50, start_pos=0, search_direction=1)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_individual_transaction": {
+          "line": 2404,
+          "signature": "get_individual_transaction(stocks=None, data_count=50, start_pos=0, search_direction=1)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_tick_direction": {
+          "line": 2477,
+          "signature": "get_tick_direction(symbols=None, query_date=0, start_pos=0, search_direction=1, data_count=50)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_sort_msg": {
+          "line": 2545,
+          "signature": "get_sort_msg(sort_type_grp=None, sort_field_name=None, sort_type=1, data_count=100)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_etf_info": {
+          "line": 2649,
+          "signature": "get_etf_info(etf_code)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_etf_stock_info": {
+          "line": 2714,
+          "signature": "get_etf_stock_info(etf_code,security)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_gear_price": {
+          "line": 2778,
+          "signature": "get_gear_price(sids)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_snapshot": {
+          "line": 2835,
+          "signature": "get_snapshot(security)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_cb_info": {
+          "line": 2946,
+          "signature": "get_cb_info()",
+          "mode": "该函数仅在研究、交易模块可用"
+        },
+        "get_stock_name": {
+          "line": 3000,
+          "signature": "get_stock_name(stocks)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_info": {
+          "line": 3046,
+          "signature": "get_stock_info(stocks, field=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_status": {
+          "line": 3098,
+          "signature": "get_stock_status(stocks, query_type='ST', query_date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_exrights": {
+          "line": 3163,
+          "signature": "get_stock_exrights(stock_code, date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_blocks": {
+          "line": 3298,
+          "signature": "get_stock_blocks(stock_code)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_index_stocks": {
+          "line": 3348,
+          "signature": "get_index_stocks(index_code,date)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_etf_stock_list": {
+          "line": 3405,
+          "signature": "get_etf_stock_list(etf_code)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_industry_stocks": {
+          "line": 3451,
+          "signature": "get_industry_stocks(industry_code)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_fundamentals": {
+          "line": 3499,
+          "signature": "get_fundamentals(security, table, fields=None, date=None, start_year=None, end_year=None, report_types=None, merge_type=None)",
+          "mode": "该函数可在研究、回测、交易模块使用",
+          "financial_variants": [
+            {
+              "source_path": "docs/original/Ptrade财务数据东莞.md",
+              "line": 23,
+              "signature": "get_fundamentals(security, 'valuation', fields=None, date=None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据东莞.md",
+              "line": 94,
+              "signature": "get_fundamentals(security, 'balance_statement',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None, merge_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据东莞.md",
+              "line": 247,
+              "signature": "get_fundamentals(security, 'income_statement',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None, merge_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据东莞.md",
+              "line": 339,
+              "signature": "get_fundamentals(security,'cashflow_statement',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None, merge_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据东莞.md",
+              "line": 459,
+              "signature": "get_fundamentals(security,'growth_ability',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据东莞.md",
+              "line": 517,
+              "signature": "get_fundamentals(security,'profit_ability',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据东莞.md",
+              "line": 597,
+              "signature": "get_fundamentals(security,'eps',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据东莞.md",
+              "line": 658,
+              "signature": "get_fundamentals(security,'operating_ability',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据东莞.md",
+              "line": 709,
+              "signature": "get_fundamentals(security,'debt_paying_ability',fields, date = None, start_year = None, end_year = None, report_types = None, date_type = None)"
+            }
+          ]
+        },
+        "get_Ashares": {
+          "line": 3639,
+          "signature": "get_Ashares(date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_etf_list": {
+          "line": 3689,
+          "signature": "get_etf_list()",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_ipo_stocks": {
+          "line": 3730,
+          "signature": "get_ipo_stocks()",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_trades_file": {
+          "line": 3777,
+          "signature": "get_trades_file(save_path='')",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "convert_position_from_csv": {
+          "line": 3846,
+          "signature": "convert_position_from_csv(path)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "get_user_name": {
+          "line": 3914,
+          "signature": "get_user_name()",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_deliver": {
+          "line": 3955,
+          "signature": "get_deliver(start_date, end_date)",
+          "mode": "该函数仅在交易模块使用；仅支持before_trading_start和after_trading_end阶段调用"
+        },
+        "get_fundjour": {
+          "line": 4008,
+          "signature": "get_fundjour(start_date, end_date)",
+          "mode": "该函数仅在交易模块使用；仅支持before_trading_start和after_trading_end阶段调用"
+        },
+        "get_research_path": {
+          "line": 4061,
+          "signature": "get_research_path()",
+          "mode": "该函数可在回测、交易模块使用"
+        },
+        "get_trade_name": {
+          "line": 4099,
+          "signature": "get_trade_name()",
+          "mode": "该函数仅在交易模块使用"
+        },
+        "order": {
+          "line": 4142,
+          "signature": "order(security, amount, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_target": {
+          "line": 4200,
+          "signature": "order_target(security, amount, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_value": {
+          "line": 4257,
+          "signature": "order_value(security, value, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_target_value": {
+          "line": 4307,
+          "signature": "order_target_value(security, value, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_market": {
+          "line": 4365,
+          "signature": "order_market(security, amount, market_type, limit_price=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "ipo_stocks_order": {
+          "line": 4441,
+          "signature": "ipo_stocks_order(market_type=None, black_stocks=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "after_trading_order": {
+          "line": 4512,
+          "signature": "after_trading_order(security, amount, entrust_price)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "after_trading_cancel_order": {
+          "line": 4571,
+          "signature": "after_trading_cancel_order(order_param)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "etf_basket_order": {
+          "line": 4631,
+          "signature": "etf_basket_order(etf_code ,amount, price_style=None, position=True, info=None)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "etf_purchase_redemption": {
+          "line": 4683,
+          "signature": "etf_purchase_redemption(etf_code,amount,limit_price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用"
+        },
+        "get_positions": {
+          "line": 4725,
+          "signature": "get_positions(security)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_tick": {
+          "line": 4773,
+          "signature": "order_tick(sid, amount, priceGear='1', limit_price=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "cancel_order": {
+          "line": 4827,
+          "signature": "cancel_order(order_param)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "cancel_order_ex": {
+          "line": 4867,
+          "signature": "cancel_order_ex(order_param)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "debt_to_stock_order": {
+          "line": 4916,
+          "signature": "debt_to_stock_order(security, amount)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_open_orders": {
+          "line": 4964,
+          "signature": "get_open_orders(security=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_order": {
+          "line": 5010,
+          "signature": "get_order(order_id)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_orders": {
+          "line": 5051,
+          "signature": "get_orders(security=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_all_orders": {
+          "line": 5091,
+          "signature": "get_all_orders(security=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_trades": {
+          "line": 5140,
+          "signature": "get_trades()",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_position": {
+          "line": 5214,
+          "signature": "get_position(security)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "margin_trade": {
+          "line": 5256,
+          "signature": "margin_trade(security, amount, limit_price=None, market_type=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融回测、两融交易模块可用。"
+        },
+        "margincash_open": {
+          "line": 5320,
+          "signature": "margincash_open(security, amount, limit_price=None, market_type=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "margincash_close": {
+          "line": 5384,
+          "signature": "margincash_close(security, amount, limit_price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "margincash_direct_refund": {
+          "line": 5427,
+          "signature": "margincash_direct_refund(value)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "marginsec_open": {
+          "line": 5467,
+          "signature": "marginsec_open(security, amount, limit_price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "marginsec_close": {
+          "line": 5510,
+          "signature": "marginsec_close(security, amount, limit_price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "marginsec_direct_refund": {
+          "line": 5553,
+          "signature": "marginsec_direct_refund(security, amount)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margincash_stocks": {
+          "line": 5596,
+          "signature": "get_margincash_stocks()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_marginsec_stocks": {
+          "line": 5635,
+          "signature": "get_marginsec_stocks()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_contract": {
+          "line": 5674,
+          "signature": "get_margin_contract()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_contractreal": {
+          "line": 5750,
+          "signature": "get_margin_contractreal()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_assert": {
+          "line": 5814,
+          "signature": "get_margin_assert()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_assure_security_list": {
+          "line": 5870,
+          "signature": "get_assure_security_list()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margincash_open_amount": {
+          "line": 5909,
+          "signature": "get_margincash_open_amount(security, price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margincash_close_amount": {
+          "line": 5952,
+          "signature": "get_margincash_close_amount(security, price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_marginsec_open_amount": {
+          "line": 5995,
+          "signature": "get_marginsec_open_amount(security, price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_marginsec_close_amount": {
+          "line": 6038,
+          "signature": "get_marginsec_close_amount(security, price=None)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_entrans_amount": {
+          "line": 6081,
+          "signature": "get_margin_entrans_amount(security)",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_enslo_security_info": {
+          "line": 6122,
+          "signature": "get_enslo_security_info()",
+          "mode": "该函数仅支持Ptrade客户端可用，仅在两融交易模块可用。"
+        },
+        "buy_open": {
+          "line": 6800,
+          "signature": "buy_open(contract, amount, limit_price=None)",
+          "mode": "该函数仅在交易模块可用",
+          "variants": [
+            {
+              "source_path": "docs/original/Ptrade东莞.md",
+              "line": 6175,
+              "signature": "buy_open(contract, amount, limit_price=None)"
+            }
+          ]
+        },
+        "sell_close": {
+          "line": 6845,
+          "signature": "sell_close(contract, amount, limit_price=None)",
+          "mode": "该函数仅在交易模块可用",
+          "variants": [
+            {
+              "source_path": "docs/original/Ptrade东莞.md",
+              "line": 6219,
+              "signature": "sell_close(contract, amount, limit_price=None, close_today=False)"
+            }
+          ]
+        },
+        "sell_open": {
+          "line": 6889,
+          "signature": "sell_open(contract, amount, limit_price=None)",
+          "mode": "该函数仅在交易模块可用",
+          "variants": [
+            {
+              "source_path": "docs/original/Ptrade东莞.md",
+              "line": 6265,
+              "signature": "sell_open(contract, amount, limit_price=None)"
+            }
+          ]
+        },
+        "buy_close": {
+          "line": 6934,
+          "signature": "buy_close(contract, amount, limit_price=None)",
+          "mode": "该函数仅在交易模块可用",
+          "variants": [
+            {
+              "source_path": "docs/original/Ptrade东莞.md",
+              "line": 6309,
+              "signature": "buy_close(contract, amount, limit_price=None, close_today=False)"
+            }
+          ]
+        },
+        "get_margin_rate": {
+          "line": 6357,
+          "signature": "get_margin_rate(transaction_code)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "get_instruments": {
+          "line": 6400,
+          "signature": "get_instruments(contract)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "set_future_commission": {
+          "line": 6455,
+          "signature": "set_future_commission(transaction_code, commission)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_margin_rate": {
+          "line": 6498,
+          "signature": "set_margin_rate(transaction_code, margin_rate)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_opt_objects": {
+          "line": 6540,
+          "signature": "get_opt_objects(date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_opt_last_dates": {
+          "line": 6581,
+          "signature": "get_opt_last_dates(security, date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_opt_contracts": {
+          "line": 6624,
+          "signature": "get_opt_contracts(security, date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_contract_info": {
+          "line": 6667,
+          "signature": "get_contract_info(contract)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_covered_lock_amount": {
+          "line": 6720,
+          "signature": "get_covered_lock_amount(code)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_covered_unlock_amount": {
+          "line": 6759,
+          "signature": "get_covered_unlock_amount(code)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "open_prepared": {
+          "line": 6978,
+          "signature": "open_prepared(contract, amount, limit_price=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "close_prepared": {
+          "line": 7024,
+          "signature": "close_prepared(contract, amount, limit_price=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "option_exercise": {
+          "line": 7070,
+          "signature": "option_exercise(contract, amount)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "option_covered_lock": {
+          "line": 7112,
+          "signature": "option_covered_lock(code, amount)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "option_covered_unlock": {
+          "line": 7152,
+          "signature": "option_covered_unlock(code, amount)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_MACD": {
+          "line": 7196,
+          "signature": "get_MACD(close, short=12, long=26, m=9)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_KDJ": {
+          "line": 7244,
+          "signature": "get_KDJ(high, low, close, n=9, m1=3, m2=3)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_RSI": {
+          "line": 7298,
+          "signature": "get_RSI(close, n=6)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_CCI": {
+          "line": 7336,
+          "signature": "get_CCI(close, n=14)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "log": {
+          "line": 7382,
+          "signature": "log(content)",
+          "mode": "该函数仅在回测、交易模块可用。"
+        },
+        "is_trade": {
+          "line": 7428,
+          "signature": "is_trade()",
+          "mode": "该函数仅在回测、交易模块可用。"
+        },
+        "check_limit": {
+          "line": 7470,
+          "signature": "check_limit(security, query_date=None)",
+          "mode": "该函数在研究、回测、交易模块可用。"
+        },
+        "send_email": {
+          "line": 7521,
+          "signature": "send_email(send_email_info, get_email_info, smtp_code, info='', path='', subject='')",
+          "mode": "该函数仅在交易模块可用。"
+        },
+        "send_qywx": {
+          "line": 7573,
+          "signature": "send_qywx(corp_id, secret, agent_id, info='', path='', toparty='', touser= '', totag= '')",
+          "mode": "该函数仅在交易模块可用。"
+        },
+        "permission_test": {
+          "line": 7633,
+          "signature": "permission_test(account=None, end_date=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "create_dir": {
+          "line": 7682,
+          "signature": "create_dir(user_path=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        }
+      },
+      "source_path": "docs/original/Ptrade东莞.md",
+      "source_kind": "original_document_snapshot",
+      "financial_source": {
+        "source_path": "docs/original/Ptrade财务数据东莞.md",
+        "sha256": "16358f8bae29de296a4cfc78e0f4debf2edb12f99deb283b8c0f82c147adcec9"
+      },
+      "live_verification": {
+        "checked_on": "2026-12-15",
+        "sha256": "7fd00e3b749b4e411ad57261fc201f0af120eea03737f27f5f0186f636e25dde",
+        "version_found": true
+      },
+      "source_id": "ptrade-original-dongguan"
+    },
+    "shanxi": {
+      "sha256": "3c92c7b6202a36c5eeb51e37f2efede93aa49ac44da3ef63778d2bcc749cdfce",
+      "version": "PBOXQT1.0V202202.03.000",
+      "apis": {
+        "set_universe": {
+          "line": 968,
+          "signature": "set_universe(security_list)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "set_benchmark": {
+          "line": 1007,
+          "signature": "set_benchmark(sids)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "set_commission": {
+          "line": 1051,
+          "signature": "set_commission(commission_ratio=0.0003, min_commission=5.0, type=\"STOCK\")",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_fixed_slippage": {
+          "line": 1097,
+          "signature": "set_fixed_slippage(fixedslippage=0.0)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_slippage": {
+          "line": 1136,
+          "signature": "set_slippage(slippage=0.001)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_volume_ratio": {
+          "line": 1175,
+          "signature": "set_volume_ratio(volume_ratio=0.25)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_limit_mode": {
+          "line": 1214,
+          "signature": "set_limit_mode(limit_mode='LIMIT')",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_yesterday_position": {
+          "line": 1255,
+          "signature": "set_yesterday_position(poslist)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_parameters": {
+          "line": 1314,
+          "signature": "set_parameters(**kwargs)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "set_email_info": {
+          "line": 1403,
+          "signature": "set_email_info(email_address, smtp_code, email_subject)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "run_daily": {
+          "line": 1452,
+          "signature": "run_daily(context, func, time='9:31')",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "run_interval": {
+          "line": 1501,
+          "signature": "run_interval(context, func, seconds=10, interval_timer_ranges=\"\")",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_trading_day": {
+          "line": 1564,
+          "signature": "get_trading_day(day)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_all_trades_days": {
+          "line": 1608,
+          "signature": "get_all_trades_days(date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_trade_days": {
+          "line": 1653,
+          "signature": "get_trade_days(start_date=None, end_date=None, count=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_trading_day_by_date": {
+          "line": 1701,
+          "signature": "get_trading_day_by_date(query_date, day=0)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_market_list": {
+          "line": 1746,
+          "signature": "get_market_list()",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_market_detail": {
+          "line": 1791,
+          "signature": "get_market_detail(finance_mic)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_history": {
+          "line": 1849,
+          "signature": "get_history(count, frequency='1d', field='close', security_list=None, fq=None, include=False, fill='nan', is_dict=False)",
+          "mode": "该函数仅在回测、交易、研究模块可用"
+        },
+        "get_price": {
+          "line": 2049,
+          "signature": "get_price(security, start_date=None, end_date=None, frequency='1d', fields=None, fq=None, count=None, is_dict=False)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_individual_entrust": {
+          "line": 2250,
+          "signature": "get_individual_entrust(stocks=None, data_count=50, start_pos=0, search_direction=1, is_dict=False)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_individual_transaction": {
+          "line": 2351,
+          "signature": "get_individual_transaction(stocks=None, data_count=50, start_pos=0, search_direction=1, is_dict=False)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_tick_direction": {
+          "line": 2458,
+          "signature": "get_tick_direction(symbols=None, query_date=0, start_pos=0, search_direction=1, data_count=50, is_dict=False)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_sort_msg": {
+          "line": 2539,
+          "signature": "get_sort_msg(sort_type_grp=None, sort_field_name=None, sort_type=1, data_count=100)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_gear_price": {
+          "line": 2647,
+          "signature": "get_gear_price(sids)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_snapshot": {
+          "line": 2703,
+          "signature": "get_snapshot(security)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_trend_data": {
+          "line": 2795,
+          "signature": "get_trend_data(date=None, stocks=None, market=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_name": {
+          "line": 2855,
+          "signature": "get_stock_name(stocks)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_info": {
+          "line": 2901,
+          "signature": "get_stock_info(stocks, field=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_status": {
+          "line": 2953,
+          "signature": "get_stock_status(stocks, query_type='ST', query_date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_underlying_code": {
+          "line": 3019,
+          "signature": "get_underlying_code(symbols)",
+          "mode": "该函数在交易模块可用"
+        },
+        "get_stock_exrights": {
+          "line": 3066,
+          "signature": "get_stock_exrights(stock_code, date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_stock_blocks": {
+          "line": 3144,
+          "signature": "get_stock_blocks(stock_code)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_index_stocks": {
+          "line": 3194,
+          "signature": "get_index_stocks(index_code,date)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_industry_stocks": {
+          "line": 3249,
+          "signature": "get_industry_stocks(industry_code)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_fundamentals": {
+          "line": 3298,
+          "signature": "get_fundamentals(security, table, fields =None, date =None, start_year =None, end_year =None, report_types =None, merge_type =None, is_dataframe =False)",
+          "mode": "该函数可在研究、回测、交易模块使用",
+          "financial_variants": [
+            {
+              "source_path": "docs/original/Ptrade财务数据山西.md",
+              "line": 3,
+              "signature": "get_fundamentals(security,'valuation', fields=None, date=None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据山西.md",
+              "line": 79,
+              "signature": "get_fundamentals(security,'balance_statement',fields, date =None, start_year =None, end_year =None, report_types =None, date_type =None, merge_type =None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据山西.md",
+              "line": 240,
+              "signature": "get_fundamentals(security,'income_statement',fields, date =None, start_year =None, end_year =None, report_types =None, date_type =None, merge_type =None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据山西.md",
+              "line": 338,
+              "signature": "get_fundamentals(security,'cashflow_statement',fields, date =None, start_year =None, end_year =None, report_types =None, date_type =None, merge_type =None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据山西.md",
+              "line": 463,
+              "signature": "get_fundamentals(security,'growth_ability',fields, date =None, start_year =None, end_year =None, report_types =None, date_type =None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据山西.md",
+              "line": 526,
+              "signature": "get_fundamentals(security,'profit_ability',fields, date =None, start_year =None, end_year =None, report_types =None, date_type =None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据山西.md",
+              "line": 611,
+              "signature": "get_fundamentals(security,'eps',fields, date =None, start_year =None, end_year =None, report_types =None, date_type =None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据山西.md",
+              "line": 677,
+              "signature": "get_fundamentals(security,'operating_ability',fields, date =None, start_year =None, end_year =None, report_types =None, date_type =None)"
+            },
+            {
+              "source_path": "docs/original/Ptrade财务数据山西.md",
+              "line": 733,
+              "signature": "get_fundamentals(security,'debt_paying_ability',fields, date =None, start_year =None, end_year =None, report_types =None, date_type =None)"
+            }
+          ]
+        },
+        "get_Ashares": {
+          "line": 3446,
+          "signature": "get_Ashares(date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_etf_list": {
+          "line": 3494,
+          "signature": "get_etf_list()",
+          "mode": "该函数仅支持PTrade客户端可用、仅在股票交易模块可用，对接jz_ufx、ATP、云订柜台不支持该函数"
+        },
+        "get_etf_info": {
+          "line": 3535,
+          "signature": "get_etf_info(etf_code)",
+          "mode": "该函数仅支持PTrade客户端可用、仅在股票交易模块可用，对接jz_ufx、ATP、云订柜台不支持该函数"
+        },
+        "get_etf_stock_list": {
+          "line": 3600,
+          "signature": "get_etf_stock_list(etf_code)",
+          "mode": "该函数仅支持PTrade客户端可用、仅在股票交易模块可用，对接jz_ufx、ATP、云订柜台不支持该函数"
+        },
+        "get_etf_stock_info": {
+          "line": 3646,
+          "signature": "get_etf_stock_info(etf_code,security)",
+          "mode": "该函数仅支持PTrade客户端可用、仅在股票交易模块可用，对接jz_ufx、ATP、云订柜台不支持该函数"
+        },
+        "get_ipo_stocks": {
+          "line": 3703,
+          "signature": "get_ipo_stocks()",
+          "mode": "该函数仅支持Ptrade客户端可用、仅在股票交易模块可用，对接jz_ufx不支持该函数"
+        },
+        "get_cb_list": {
+          "line": 3748,
+          "signature": "get_cb_list()",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_cb_info": {
+          "line": 3803,
+          "signature": "get_cb_info()",
+          "mode": "该函数仅在研究、交易模块可用"
+        },
+        "get_reits_list": {
+          "line": 3856,
+          "signature": "get_reits_list(date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_position": {
+          "line": 3906,
+          "signature": "get_position(security)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_positions": {
+          "line": 3956,
+          "signature": "get_positions(security)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_all_positions": {
+          "line": 4009,
+          "signature": "get_all_positions()",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_trades_file": {
+          "line": 4156,
+          "signature": "get_trades_file(save_path='')",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "convert_position_from_csv": {
+          "line": 4223,
+          "signature": "convert_position_from_csv(path)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "get_user_name": {
+          "line": 4289,
+          "signature": "get_user_name(login_account=True)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_deliver": {
+          "line": 4335,
+          "signature": "get_deliver(start_date, end_date)",
+          "mode": "该函数仅在交易模块使用；仅支持before_trading_start和after_trading_end阶段调用，对接ATP柜台不支持该函数"
+        },
+        "get_fundjour": {
+          "line": 4385,
+          "signature": "get_fundjour(start_date, end_date)",
+          "mode": "该函数仅在交易模块使用；仅支持before_trading_start和after_trading_end阶段调用，对接jz_ufx、ATP、云订柜台不支持该函数"
+        },
+        "get_research_path": {
+          "line": 4435,
+          "signature": "get_research_path()",
+          "mode": "该函数可在回测、交易模块使用"
+        },
+        "get_trade_name": {
+          "line": 4473,
+          "signature": "get_trade_name()",
+          "mode": "该函数仅在交易模块使用"
+        },
+        "get_lucky_info": {
+          "line": 4510,
+          "signature": "get_lucky_info(start_date, end_date)",
+          "mode": "该函数仅在交易模块使用，对接jz_ufx不支持该函数"
+        },
+        "order": {
+          "line": 4569,
+          "signature": "order(security, amount, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_target": {
+          "line": 4623,
+          "signature": "order_target(security, amount, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_value": {
+          "line": 4675,
+          "signature": "order_value(security, value, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_target_value": {
+          "line": 4723,
+          "signature": "order_target_value(security, value, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "order_market": {
+          "line": 4777,
+          "signature": "order_market(security, amount, market_type, limit_price=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "ipo_stocks_order": {
+          "line": 4846,
+          "signature": "ipo_stocks_order(submarket_type=None, black_stocks=None)",
+          "mode": "该函数仅在交易模块可用，对接jz_ufx不支持该函数"
+        },
+        "after_trading_order": {
+          "line": 4916,
+          "signature": "after_trading_order(security, amount, entrust_price)",
+          "mode": "该函数仅支持PTrade客户端可用、仅在股票交易模块可用，对接ATP柜台不支持该函数"
+        },
+        "after_trading_cancel_order": {
+          "line": 4973,
+          "signature": "after_trading_cancel_order(order_param)",
+          "mode": "该函数仅支持PTrade客户端可用、仅在股票交易模块可用，对接ATP柜台不支持该函数"
+        },
+        "etf_basket_order": {
+          "line": 5033,
+          "signature": "etf_basket_order(etf_code ,amount, price_style=None, position=True, info=None)",
+          "mode": "该函数仅支持PTrade客户端可用、仅在股票交易模块可用，对接jz_ufx、ATP、云订柜台不支持该函数"
+        },
+        "etf_purchase_redemption": {
+          "line": 5090,
+          "signature": "etf_purchase_redemption(etf_code,amount,limit_price=None)",
+          "mode": "该函数仅支持PTrade客户端可用、仅在股票交易模块可用，对接jz_ufx、ATP、云订柜台不支持该函数"
+        },
+        "order_tick": {
+          "line": 5134,
+          "signature": "order_tick(sid, amount, priceGear='1', limit_price=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "cancel_order": {
+          "line": 5189,
+          "signature": "cancel_order(order_param)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "cancel_order_ex": {
+          "line": 5229,
+          "signature": "cancel_order_ex(order_param)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "debt_to_stock_order": {
+          "line": 5277,
+          "signature": "debt_to_stock_order(security, amount)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_open_orders": {
+          "line": 5325,
+          "signature": "get_open_orders(security=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_order": {
+          "line": 5383,
+          "signature": "get_order(order_id)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_orders": {
+          "line": 5429,
+          "signature": "get_orders(security=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_all_orders": {
+          "line": 5474,
+          "signature": "get_all_orders(security=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "get_trades": {
+          "line": 5534,
+          "signature": "get_trades()",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "margin_trade": {
+          "line": 5612,
+          "signature": "margin_trade(security, amount, limit_price=None, market_type=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融回测、两融交易模块可用。"
+        },
+        "margincash_open": {
+          "line": 5669,
+          "signature": "margincash_open(security, amount, limit_price=None, market_type=None, cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "margincash_close": {
+          "line": 5728,
+          "signature": "margincash_close(security, amount, limit_price=None, market_type=None, cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "margincash_direct_refund": {
+          "line": 5787,
+          "signature": "margincash_direct_refund(value, cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "marginsec_open": {
+          "line": 5829,
+          "signature": "marginsec_open(security, amount, limit_price=None, cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "marginsec_close": {
+          "line": 5874,
+          "signature": "marginsec_close(security, amount, limit_price=None, market_type=None, cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "marginsec_direct_refund": {
+          "line": 5933,
+          "signature": "marginsec_direct_refund(security, amount, cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margincash_stocks": {
+          "line": 5978,
+          "signature": "get_margincash_stocks()",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用，对接顶点HTS柜台暂不支持该函数。"
+        },
+        "get_marginsec_stocks": {
+          "line": 6021,
+          "signature": "get_marginsec_stocks()",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用，对接顶点HTS柜台暂不支持该函数。"
+        },
+        "get_margin_contract": {
+          "line": 6064,
+          "signature": "get_margin_contract(compact_source=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_contractreal": {
+          "line": 6138,
+          "signature": "get_margin_contractreal()",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用，对接金证集中，金证快订、云订柜台暂不支持该函数。"
+        },
+        "get_margin_asset": {
+          "line": 6206,
+          "signature": "get_margin_asset()",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_assure_security_list": {
+          "line": 6267,
+          "signature": "get_assure_security_list()",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用，对接顶点HTS柜台暂不支持该函数。"
+        },
+        "get_margincash_open_amount": {
+          "line": 6311,
+          "signature": "get_margincash_open_amount(security, price=None, cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margincash_close_amount": {
+          "line": 6360,
+          "signature": "get_margincash_close_amount(security, price=None, cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_marginsec_open_amount": {
+          "line": 6409,
+          "signature": "get_marginsec_open_amount(security, price=None, cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_marginsec_close_amount": {
+          "line": 6458,
+          "signature": "get_marginsec_close_amount(security, price=None, cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_margin_entrans_amount": {
+          "line": 6507,
+          "signature": "get_margin_entrans_amount(security, cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_enslo_security_info": {
+          "line": 6554,
+          "signature": "get_enslo_security_info(cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "get_crdt_fund": {
+          "line": 6608,
+          "signature": "get_crdt_fund(cash_group=None)",
+          "mode": "该函数仅支持PTrade客户端可用，仅在两融交易模块可用。"
+        },
+        "buy_open": {
+          "line": 6662,
+          "signature": "buy_open(contract, amount, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "sell_close": {
+          "line": 6706,
+          "signature": "sell_close(contract, amount, limit_price=None, close_today=False)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "sell_open": {
+          "line": 6752,
+          "signature": "sell_open(contract, amount, limit_price=None)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "buy_close": {
+          "line": 6796,
+          "signature": "buy_close(contract, amount, limit_price=None, close_today=False)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_margin_rate": {
+          "line": 6844,
+          "signature": "get_margin_rate(transaction_code)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "get_instruments": {
+          "line": 6891,
+          "signature": "get_instruments(contract)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_dominant_contract": {
+          "line": 6947,
+          "signature": "get_dominant_contract(contract, date=None)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "set_future_commission": {
+          "line": 6997,
+          "signature": "set_future_commission(transaction_code, commission)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "set_margin_rate": {
+          "line": 7042,
+          "signature": "set_margin_rate(transaction_code, margin_rate)",
+          "mode": "该函数仅在回测模块可用"
+        },
+        "get_MACD": {
+          "line": 7088,
+          "signature": "get_MACD(close, short=12, long=26, m=9)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_KDJ": {
+          "line": 7140,
+          "signature": "get_KDJ(high, low, close, n=9, m1=3, m2=3)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_RSI": {
+          "line": 7198,
+          "signature": "get_RSI(close, n=6)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "get_CCI": {
+          "line": 7240,
+          "signature": "get_CCI(close, n=14)",
+          "mode": "该函数仅在回测、交易模块可用"
+        },
+        "log": {
+          "line": 7290,
+          "signature": "log(content)",
+          "mode": "该函数仅在回测、交易模块可用。"
+        },
+        "is_trade": {
+          "line": 7336,
+          "signature": "is_trade()",
+          "mode": "该函数仅在回测、交易模块可用。"
+        },
+        "check_limit": {
+          "line": 7378,
+          "signature": "check_limit(security, query_date=None)",
+          "mode": "该函数在研究、回测、交易模块可用。"
+        },
+        "send_email": {
+          "line": 7427,
+          "signature": "send_email(send_email_info, get_email_info, smtp_code, info='', path='', subject='')",
+          "mode": "该函数仅在交易模块可用。"
+        },
+        "send_qywx": {
+          "line": 7477,
+          "signature": "send_qywx(corp_id, secret, agent_id, info='', path='', toparty='', touser='', totag='')",
+          "mode": "该函数仅在交易模块可用。"
+        },
+        "permission_test": {
+          "line": 7535,
+          "signature": "permission_test(account=None, end_date=None)",
+          "mode": "该函数仅在交易模块可用"
+        },
+        "create_dir": {
+          "line": 7583,
+          "signature": "create_dir(user_path)",
+          "mode": "该函数在研究、回测、交易模块可用"
+        },
+        "get_frequency": {
+          "line": 7625,
+          "signature": "get_frequency()",
+          "mode": "该函数在回测、交易模块可用"
+        },
+        "get_business_type": {
+          "line": 7662,
+          "signature": "get_business_type()",
+          "mode": "该函数在回测、交易模块可用"
+        },
+        "get_current_kline_count": {
+          "line": 7716,
+          "signature": "get_current_kline_count()",
+          "mode": "该函数在回测、交易、研究模块可用"
+        },
+        "filter_stock_by_status": {
+          "line": 7754,
+          "signature": "filter_stock_by_status(stocks, filter_type=[\"ST\",\"HALT\",\"DELISTING\"], query_date=None)",
+          "mode": "该函数在回测、交易、研究模块可用"
+        },
+        "check_strategy": {
+          "line": 7806,
+          "signature": "check_strategy(strategy_content=None, strategy_path=None)",
+          "mode": "该函数在研究模块可用"
+        },
+        "fund_transfer": {
+          "line": 7960,
+          "signature": "fund_transfer(trans_direction, occur_balance, exchange_type=\"1\")",
+          "mode": "该函数仅在股票交易模块可用"
+        },
+        "market_fund_transfer": {
+          "line": 8008,
+          "signature": "market_fund_transfer(exchange_type, occur_balance)",
+          "mode": "该函数仅在股票交易模块可用"
+        }
+      },
+      "source_path": "docs/original/Ptrade山西.md",
+      "source_kind": "original_document_snapshot",
+      "financial_source": {
+        "source_path": "docs/original/Ptrade财务数据山西.md",
+        "sha256": "3affbd84e3042effd7641fe519079c1363a088f36c47ded4b54fe3ca64081374"
+      },
+      "live_verification": {
+        "checked_on": "2026-12-15",
+        "status": "original URL returned a Jupyter 404 page; using the open-source original snapshot"
+      },
+      "source_id": "ptrade-original-shanxi"
+    }
+  }
+}

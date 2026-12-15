@@ -1,18 +1,19 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 """
 测试剩余的关键API - 完整覆盖
 """
 
-import pytest
+from datetime import date, datetime
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
-from pathlib import Path
-from datetime import date, datetime
+import pytest
 
-from simtradelab.ptrade.lifecycle_controller import LifecyclePhase, PTradeLifecycleError
 from simtradelab.ptrade.config_manager import config
+from simtradelab.ptrade.lifecycle_controller import LifecyclePhase, PTradeLifecycleError
+from tests.unit.test_trade_flow_regressions import _build_daily_engine
 
 
 class TestFundamentalsAPI:
@@ -212,13 +213,11 @@ class TestAdvancedConfigAPI:
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
 
         def my_interval_func(context, data):
-            pass
+            pytest.fail('run_interval must not execute callbacks in backtests')
 
         # 设置每10秒执行
-        ptrade_api.run_interval(ptrade_api.context, my_interval_func, seconds=10)
-
-        # 不报错即可
-        assert True
+        assert ptrade_api.run_interval(ptrade_api.context, my_interval_func, seconds=10) is None
+        assert ptrade_api._daily_tasks == []
 
 
 class TestUtilityAPI:
@@ -238,8 +237,12 @@ class TestUtilityAPI:
         stocks = ['600000.SH', '000001.SZ']
         ptrade_api.prebuild_date_index(stocks=stocks)
 
-        # 不报错即可
-        assert True
+        assert set(ptrade_api._stock_date_index) == set(stocks)
+        for stock in stocks:
+            date_dict, sorted_dates = ptrade_api._stock_date_index[stock]
+            source_dates = ptrade_api.data_context.stock_data_dict[stock].index
+            assert date_dict == {day.value: index for index, day in enumerate(source_dates)}
+            np.testing.assert_array_equal(sorted_dates, [day.value for day in source_dates])
 
     def test_get_stock_date_index(self, ptrade_api):
         """测试get_stock_date_index - 获取股票日期索引"""
@@ -321,21 +324,6 @@ class TestLifecycleStrictness:
 
         with pytest.raises(PTradeLifecycleError):
             getattr(ptrade_api, api_name)(*args)
-# -*- coding: utf-8 -*-
-# SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (c) 2025 Kay
-"""
-加强薄弱API的测试 - 深度测试
-"""
-
-import pytest
-import numpy as np
-import pandas as pd
-from datetime import datetime
-
-from simtradelab.ptrade.lifecycle_controller import LifecyclePhase, PTradeLifecycleError
-
-
 class TestOrderTargetValueEnhanced:
     """加强order_target_value测试"""
 
@@ -407,8 +395,10 @@ class TestOrderQueryEnhanced:
         result = ptrade_api.get_order('nonexistent_id_123456')
         assert result == []
 
-    def test_get_order_with_valid_id(self, ptrade_api):
+    def test_get_order_with_valid_id(self, simple_log):
         """测试用有效ID查询订单"""
+        dates = pd.DatetimeIndex([pd.Timestamp('2024-01-02')])
+        _, ptrade_api, _, _, _ = _build_daily_engine(simple_log, dates, ['600000.SH'])
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.HANDLE_DATA)
         ptrade_api.context.current_dt = pd.Timestamp('2024-01-02')
@@ -416,11 +406,13 @@ class TestOrderQueryEnhanced:
         # 先下单获取订单ID
         order_id = ptrade_api.order('600000.SH', 100)
 
-        if order_id:
-            # 用订单ID查询
-            result = ptrade_api.get_order(order_id)
-            assert isinstance(result, list)
-            assert len(result) <= 1
+        assert isinstance(order_id, str)
+        result = ptrade_api.get_order(order_id)
+        assert isinstance(result, list)
+        assert len(result) == 1
+        assert result[0].id == order_id
+        assert result[0].symbol == '600000.SH'
+        assert result[0].amount == result[0].filled == 100
 
     def test_get_trades_empty(self, ptrade_api):
         """测试没有成交记录时"""
@@ -448,8 +440,10 @@ class TestConfigEnhanced:
         """测试设置0滑点"""
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
 
-        ptrade_api.set_fixed_slippage(fixedslippage=0.0)
-        # 配置通过config管理,不需要检查context属性
+        config.update_trading_config(fixed_slippage=0.05)
+        assert ptrade_api.set_fixed_slippage(fixedslippage=0.0) is None
+        assert config.trading.fixed_slippage == 0.0
+        assert config.trading.slippage == 0.0
 
     def test_set_fixed_slippage_default_is_zero(self, ptrade_api):
         """通用文档: set_fixed_slippage默认fixedslippage=0.0"""
@@ -464,15 +458,17 @@ class TestConfigEnhanced:
         """测试设置大滑点"""
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
 
-        ptrade_api.set_fixed_slippage(fixedslippage=0.05)  # 5%滑点
-        # 配置通过config管理,不需要检查context属性
+        assert ptrade_api.set_fixed_slippage(fixedslippage=0.05) is None
+        assert config.trading.fixed_slippage == 0.05
+        assert config.trading.slippage == 0.0
 
     def test_set_limit_mode_strict(self, ptrade_api):
         """测试LIMIT模式（严格涨跌停）"""
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
 
-        ptrade_api.set_limit_mode(limit_mode='LIMIT')
-        # 配置通过config管理,不需要检查context属性
+        config.update_trading_config(limit_mode='UNLIMITED')
+        assert ptrade_api.set_limit_mode(limit_mode='LIMIT') is None
+        assert config.trading.limit_mode == 'LIMIT'
 
     def test_set_limit_mode_rejects_invalid_value(self, ptrade_api):
         """非文档定义模式不能静默关闭成交量限制。"""
@@ -486,14 +482,12 @@ class TestConfigEnhanced:
         ptrade_api.context._lifecycle_controller.set_phase(LifecyclePhase.INITIALIZE)
 
         def my_func(context, data):
-            pass
+            pytest.fail('run_interval must not execute callbacks in backtests')
 
         # 测试不同秒数
-        ptrade_api.run_interval(ptrade_api.context, my_func, seconds=5)
-        ptrade_api.run_interval(ptrade_api.context, my_func, seconds=60)
-        ptrade_api.run_interval(ptrade_api.context, my_func, seconds=300)
-
-        assert True
+        for seconds in (5, 60, 300):
+            assert ptrade_api.run_interval(ptrade_api.context, my_func, seconds=seconds) is None
+        assert ptrade_api._daily_tasks == []
 
 
 class TestTradingDaysEnhanced:
@@ -637,7 +631,7 @@ class TestDataAPIEnhanced:
             end_date='2024-01-10',
             fields='close'
         )
-        assert isinstance(result, pd.DataFrame) or isinstance(result, ptrade_api.PanelLike)
+        assert isinstance(result, (pd.DataFrame, ptrade_api.PanelLike))
 
     def test_get_price_multiple_stocks_multiple_fields(self, ptrade_api):
         """测试get_price - 多股票多字段"""
@@ -653,7 +647,7 @@ class TestDataAPIEnhanced:
             fields=['open', 'close']
         )
         # 应该返回PanelLike或DataFrame
-        assert isinstance(result, pd.DataFrame) or isinstance(result, ptrade_api.PanelLike)
+        assert isinstance(result, (pd.DataFrame, ptrade_api.PanelLike))
 
     def test_get_price_with_count(self, ptrade_api):
         """测试get_price - 使用count参数"""
@@ -703,18 +697,19 @@ class TestUtilityEnhanced:
         """测试单个股票预构建索引"""
         stocks = ['600000.SH']
         ptrade_api.prebuild_date_index(stocks=stocks)
-        assert True
+        assert set(ptrade_api._stock_date_index) == set(stocks)
 
     def test_prebuild_date_index_multiple_stocks(self, ptrade_api):
         """测试多个股票预构建索引"""
         stocks = ['600000.SH', '000001.SZ', '600519.SH']
         ptrade_api.prebuild_date_index(stocks=stocks)
-        assert True
+        assert set(ptrade_api._stock_date_index) == set(stocks)
 
     def test_prebuild_date_index_none(self, ptrade_api):
         """测试不传股票列表预构建索引"""
         ptrade_api.prebuild_date_index(stocks=None)
-        assert True
+        assert ptrade_api._prebuilt_index is True
+        assert set(ptrade_api._stock_date_index) == set(ptrade_api.data_context.stock_data_dict)
 
     def test_get_stock_date_index_valid_stock(self, ptrade_api):
         """测试获取有效股票的日期索引"""
@@ -828,7 +823,8 @@ class TestCancelOrderBehavior:
 
         assert ptrade_api.get_open_orders('600000.SH') == []
         assert ptrade_api.get_order(order_id) == [order]
-        assert order.status == 'cancelled'
+        # 四版本当前文档的 Order.status 都以字符串 "6" 表示已撤。
+        assert order.status == '6'
 
     def test_cancel_order_valid_order(self, ptrade_api):
         """测试取消有效订单"""

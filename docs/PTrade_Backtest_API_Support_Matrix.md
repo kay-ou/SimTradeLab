@@ -69,6 +69,12 @@
 
 - `log`：由策略执行器注入策略命名空间，不是 `PtradeAPI` 成员函数。
 
+## 自动化测试范围
+
+`tests/ptrade_api_test_inventory.py` 单独记录生命周期清单中的全部公开 API 测试证据，范围包含上述回测 API 和交易、逐笔、通知等入口。`tests/unit/test_api_test_inventory.py` 强制检查入口无遗漏、行为测试可收集且调用对应 API；本地不支持的接口逐一测试全部生命周期阶段及券商禁用规则。
+
+这份测试清单不调整本文的支持等级。`partial` 接口可以具备本地行为回归测试，仍保留未验证的参数或平台差异；`pending` 接口仅验证本地近似行为。期权空列表占位和实盘专用定时器的回测不执行行为也不作为真实平台兼容证据。指标数值测试使用真实可选 TA-Lib，主 CI 安装全部 extras 后执行。
+
 ## 代码依据
 
 - 回测 API 实现：`src/simtradelab/ptrade/api.py`

@@ -1,7 +1,7 @@
 # SimTradeLab - Core Framework
 
 **Generated**: 2025-01-05  
-**Python**: 3.12+ (framework only)  
+**Python**: 3.9–3.13 (framework; CI covers each version)  
 **Purpose**: Local backtesting engine and PTrade API implementation
 
 ## OVERVIEW
@@ -28,7 +28,7 @@ simtradelab/
 | Performance tools | `utils/perf.py` | Timing and optimization utilities |
 
 ## CONVENTIONS
-- **Type annotations allowed**: Python 3.12+ features enabled
+- **Type annotations allowed**: Keep Python 3.9 compatibility; postpone annotations with future imports
 - **F-strings allowed**: Modern Python syntax throughout
 - **Future imports**: Use `from __future__ import annotations`
 - **Logging**: Structured logging with context

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -12,14 +11,16 @@
 """
 
 
-import os
 import json
+import os
+
 import numpy as np
 import pandas as pd
-from simtradelab.utils.plot import save_figure
+
+from simtradelab.backtest.backtest_stats import BacktestStats
 from simtradelab.i18n import t
 from simtradelab.utils.perf import timer
-from simtradelab.backtest.backtest_stats import BacktestStats
+from simtradelab.utils.plot import save_figure
 
 
 def _load_index_names():
@@ -30,7 +31,7 @@ def _load_index_names():
     """
     indices_path = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'indices.json')
     try:
-        with open(indices_path, 'r', encoding='utf-8') as f:
+        with open(indices_path, encoding='utf-8') as f:
             return json.load(f)
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
@@ -482,8 +483,8 @@ def generate_backtest_charts(backtest_stats: BacktestStats, start_date, end_date
     Returns:
         str: 图表文件路径
     """
-    import matplotlib.pyplot as plt
     import matplotlib.dates as mdates
+    import matplotlib.pyplot as plt
 
     # 设置字体 - 使用系统可用字体
     plt.rcParams['font.sans-serif'] = ['Microsoft YaHei', 'SimHei', 'WenQuanYi Micro Hei', 'PingFang SC', 'Hiragino Sans GB', 'Ubuntu', 'DejaVu Sans']

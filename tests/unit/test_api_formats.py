@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 """
@@ -160,7 +159,7 @@ class TestAPIAdvancedFormats:
         # 应返回PanelLike（字典类型，包含empty属性）
         if result is not None:
             # PanelLike是dict的子类
-            assert isinstance(result, dict) or isinstance(result, pd.DataFrame)
+            assert isinstance(result, (dict, pd.DataFrame))
             if isinstance(result, dict) and hasattr(result, "empty"):
                 # 验证empty属性
                 assert isinstance(result.empty, bool)

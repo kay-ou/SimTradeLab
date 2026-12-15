@@ -1,10 +1,5 @@
 {
   "date": "2026-04-13",
-  "source": [
-    "http://59.53.49.216:7766/hub/help/api",
-    "http://112.93.255.145:9090/hub/help/api",
-    "https://ptrade.i618.com.cn:7766/hub/help/api"
-  ],
   "brokers": {
     "guosheng": {
       "api_presence": {
@@ -54,6 +49,10 @@
         "get_dominant_contract": true
       }
     }
-  }
+  },
+  "source_ids": [
+    "ptrade-original-guosheng",
+    "ptrade-original-dongguan",
+    "ptrade-original-shanxi"
+  ]
 }
-

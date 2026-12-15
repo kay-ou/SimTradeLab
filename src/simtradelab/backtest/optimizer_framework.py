@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -25,18 +24,20 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import inspect
 import json
-import optuna
 import pickle
-import numpy as np
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Optional, Type
+from typing import Any, Optional
 
-from simtradelab.backtest.runner import BacktestRunner
+import numpy as np
+import optuna
+
 from simtradelab.backtest.config import BacktestConfig
+from simtradelab.backtest.runner import BacktestRunner
 from simtradelab.i18n import t
 
 
@@ -439,7 +440,7 @@ class StrategyOptimizer:
     def original_strategy_code(self) -> str:
         """获取原始策略代码（懒加载+缓存）"""
         if self._cached_strategy_code is None:
-            with open(self.strategy_path, 'r', encoding='utf-8') as f:
+            with open(self.strategy_path, encoding='utf-8') as f:
                 self._cached_strategy_code = f.read()
         return self._cached_strategy_code
 
@@ -503,8 +504,9 @@ class StrategyOptimizer:
         try:
             # 复用临时策略目录（首次创建后跨 trial 复用）
             if self._temp_strategy_dir is None:
-                from simtradelab.utils.paths import STRATEGIES_PATH
                 import uuid
+
+                from simtradelab.utils.paths import STRATEGIES_PATH
                 self._temp_strategy_name = f"temp_strategy_{uuid.uuid4().hex[:8]}"
                 self._temp_strategy_dir = Path(STRATEGIES_PATH) / self._temp_strategy_name
                 self._temp_strategy_dir.mkdir(parents=True, exist_ok=True)
@@ -517,7 +519,7 @@ class StrategyOptimizer:
                 f.write(strategy_code)
 
             # 静默执行回测
-            from contextlib import redirect_stdout, redirect_stderr
+            from contextlib import redirect_stderr, redirect_stdout
             from io import StringIO
 
             # 首次创建或重用runner实例（数据缓存）
@@ -682,10 +684,8 @@ class StrategyOptimizer:
             optuna.Study: 优化研究对象
         """
         # 计算n_trials
-        if self.use_optimal_stopping:
-            n_trials = self.space_size  # 最多跑完所有组合
-        else:
-            n_trials = DEFAULT_N_TRIALS  # 降级为默认值
+        # 最优停止模式最多跑完所有组合，否则使用默认次数。
+        n_trials = self.space_size if self.use_optimal_stopping else DEFAULT_N_TRIALS
 
         # 使用 JournalStorage（纯文件存储，不依赖 Alembic/SQLite）
         # 使用 no-op lock：优化器单线程运行 (n_jobs=1)，同时只有一个优化任务，
@@ -780,7 +780,7 @@ class StrategyOptimizer:
                         optimizer_self._no_improvement_count += 1
                         # 检查是否达到patience
                         if optimizer_self._no_improvement_count >= optimizer_self.patience:
-                            print(f"\n" + "="*60, flush=True)
+                            print("\n" + "="*60, flush=True)
                             print(t("opt.early_stop_pruned", patience=optimizer_self.patience), flush=True)
                             print(t("opt.best_score", score="{:.4f}".format(optimizer_self._best_score)), flush=True)
                             print("="*60, flush=True)
@@ -802,7 +802,7 @@ class StrategyOptimizer:
 
                         # 检查是否达到patience
                         if optimizer_self._no_improvement_count >= optimizer_self.patience:
-                            print(f"\n" + "="*60, flush=True)
+                            print("\n" + "="*60, flush=True)
                             print(t("opt.early_stop", patience=optimizer_self.patience), flush=True)
                             print(t("opt.best_score", score="{:.4f}".format(optimizer_self._best_score)), flush=True)
                             print("="*60, flush=True)
@@ -828,7 +828,7 @@ class StrategyOptimizer:
             self.objective,
             n_trials=remaining_trials,
             n_jobs=1,
-            callbacks=callbacks + [update_progress],
+            callbacks=[*callbacks, update_progress],
             show_progress_bar=False,
         )
 
@@ -844,10 +844,8 @@ class StrategyOptimizer:
         """清理临时策略目录"""
         if self._temp_strategy_dir and self._temp_strategy_dir.exists():
             import shutil
-            try:
+            with contextlib.suppress(Exception):
                 shutil.rmtree(self._temp_strategy_dir)
-            except Exception:
-                pass
             self._temp_strategy_dir = None
             self._temp_strategy_name = None
 
@@ -938,11 +936,11 @@ def create_optimized_strategy(
 ):
     """基于最佳参数创建优化后的策略文件"""
     # 读取最佳参数
-    with open(best_params_file, 'r', encoding='utf-8') as f:
+    with open(best_params_file, encoding='utf-8') as f:
         best_params = json.load(f)
 
     # 读取原始策略
-    with open(original_strategy_path, 'r', encoding='utf-8') as f:
+    with open(original_strategy_path, encoding='utf-8') as f:
         original_code = f.read()
 
     # 使用统一的参数替换函数
@@ -961,7 +959,7 @@ def optimize_strategy(
     optimization_period: Optional[tuple[str, str]] = None,
     holdout_period: Optional[tuple[str, str]] = None,
     initial_capital: float = DEFAULT_INITIAL_CAPITAL,
-    scoring_strategy: Optional[Type[ScoringStrategy]] = None,
+    scoring_strategy: Optional[type[ScoringStrategy]] = None,
     walk_forward_config: Optional[dict[str, int]] = None,
     use_optimal_stopping: bool = DEFAULT_USE_OPTIMAL_STOPPING,
     patience: Optional[int] = None,
@@ -1027,10 +1025,7 @@ def optimize_strategy(
         optimization_period = ("2019-01-01", "2024-12-31")
     if holdout_period is None:
         holdout_period = ("2025-01-01", "2025-10-25")
-    if scoring_strategy is None:
-        scoring_instance = ScoringStrategy()
-    else:
-        scoring_instance = scoring_strategy()
+    scoring_instance = ScoringStrategy() if scoring_strategy is None else scoring_strategy()
     if walk_forward_config is None:
         opt_start = datetime.strptime(optimization_period[0], "%Y-%m-%d")
         opt_end = datetime.strptime(optimization_period[1], "%Y-%m-%d")

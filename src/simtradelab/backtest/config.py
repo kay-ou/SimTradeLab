@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -14,7 +13,8 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Union
+
 import pandas as pd
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -38,8 +38,8 @@ class BacktestConfig(BaseModel):
     """回测配置参数"""
 
     strategy_name: str
-    start_date: str | pd.Timestamp
-    end_date: str | pd.Timestamp
+    start_date: Union[str, pd.Timestamp]
+    end_date: Union[str, pd.Timestamp]
     data_path: str = Field(default_factory=_default_data_path)
     strategies_path: str = Field(default_factory=_default_strategies_path)
     initial_capital: float = Field(default=100000.0, gt=0, description="初始资金必须大于0")
@@ -61,7 +61,7 @@ class BacktestConfig(BaseModel):
     # 市场选择: CN=A股, US=美股
     market: str = Field(default="CN", description="市场代码")
 
-    # 券商API口径：auto/guosheng/dongguan/shanxi
+    # API口径：auto/community/guosheng/dongguan/shanxi
     broker_profile: str = Field(default="auto", description="券商API口径")
 
     # T+1 覆盖：None=使用市场默认（CN=True, US=False），显式值覆盖市场默认

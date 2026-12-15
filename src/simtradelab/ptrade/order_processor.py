@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -14,13 +13,15 @@
 
 from __future__ import annotations
 
-from typing import Optional
 import uuid
+from typing import Optional
+
 import pandas as pd
+
+from simtradelab.i18n import t
 
 from .config_manager import config
 from .object import Order
-from simtradelab.i18n import t
 
 
 class OrderProcessor:
@@ -99,9 +100,9 @@ class OrderProcessor:
     def get_execution_price(self, stock: str, limit_price: Optional[float] = None, is_buy: bool = True) -> Optional[float]:
         """获取交易执行价格（含滑点）
 
-        市价 = 当日收盘价。限价单按标准撮合取优：买入取 min(限价, 滑点后市价)、
-        卖出取 max(限价, 滑点后市价)（ptrade 平台行为：15:00 收盘竞价，
-        限价优于收盘价时按收盘价成交）。
+        使用当前 bar 收盘价及滑点估算成交价。限价取优：买入取 min(限价, 市价)、
+        卖出取 max(限价, 市价)。东莞分钟回测由 API 层先检查限价是否匹配，
+        未匹配的订单保留到后续 bar，不在此处直接成交。
 
         Args:
             stock: 股票代码

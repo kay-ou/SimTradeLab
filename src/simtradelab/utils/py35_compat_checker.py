@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -17,6 +16,7 @@ from __future__ import annotations
 
 import ast
 import re
+from typing import ClassVar
 
 
 class Python35CompatChecker:
@@ -26,7 +26,7 @@ class Python35CompatChecker:
     """
 
     # Python 3.6+特性列表（在3.5中不可用）
-    PY36_PLUS_FEATURES = {
+    PY36_PLUS_FEATURES: ClassVar = {
         'f-string': 'f-string是Python 3.6+特性，请使用.format()',
         'variable_annotations': '变量类型注解(x: int = 1)是Python 3.6+特性',
         'async_generators': 'async生成器是Python 3.6+特性',
@@ -35,21 +35,22 @@ class Python35CompatChecker:
     }
 
     # Python 3.7+特性
-    PY37_PLUS_FEATURES = {
+    PY37_PLUS_FEATURES: ClassVar = {
         'dataclasses': '@dataclass装饰器是Python 3.7+特性',
         'async_keyword': 'async和await作为保留关键字是Python 3.7+特性',
         'postponed_annotations': '延迟注解求值是Python 3.7+特性',
     }
 
     # Python 3.8+特性
-    PY38_PLUS_FEATURES = {
+    PY38_PLUS_FEATURES: ClassVar = {
         'walrus_operator': '海象运算符(:=)是Python 3.8+特性',
         'positional_only': '仅位置参数(/)是Python 3.8+特性',
     }
 
     # 禁用的模块列表
-    FORBIDDEN_MODULES = {
+    FORBIDDEN_MODULES: ClassVar = {
         'io': 'io模块在backtest中不可用',
+        'os': 'os模块在backtest中不可用',
         'sys': 'sys模块在backtest中不可用',
     }
 
@@ -84,7 +85,6 @@ class Python35CompatChecker:
 
         # 执行各项检查
         self._check_forbidden_imports()
-        self._check_fstring_usage()
         self._check_ast_features()
 
         return len(self.errors) == 0, self.errors
@@ -97,35 +97,20 @@ class Python35CompatChecker:
         for node in ast.walk(self.tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    if alias.name in self.FORBIDDEN_MODULES:
+                    module = alias.name.split('.')[0]
+                    if module in self.FORBIDDEN_MODULES:
                         self.errors.append(
                             "行 {}: {}".format(
                                 node.lineno,
-                                self.FORBIDDEN_MODULES[alias.name]
+                                self.FORBIDDEN_MODULES[module]
                             )
                         )
-            elif isinstance(node, ast.ImportFrom):
-                if node.module in self.FORBIDDEN_MODULES:
-                    self.errors.append(
-                        "行 {}: {}".format(
-                            node.lineno,
-                            self.FORBIDDEN_MODULES[node.module]
-                        )
-                    )
-
-    def _check_fstring_usage(self):
-        """检查f-string使用（Python 3.6+）"""
-        lines = self.code.split('\n')
-        for lineno, line in enumerate(lines, 1):
-            # 跳过注释行
-            stripped = line.strip()
-            if stripped.startswith('#'):
-                continue
-
-            # 检查f-string: f"..." 或 f'...'
-            if re.search(r'\bf["\']', line):
+            elif isinstance(node, ast.ImportFrom) and (node.module or '').split('.')[0] in self.FORBIDDEN_MODULES:
                 self.errors.append(
-                    "行 {}: {}".format(lineno, self.PY36_PLUS_FEATURES['f-string'])
+                    "行 {}: {}".format(
+                        node.lineno,
+                        self.FORBIDDEN_MODULES[node.module.split('.')[0]]
+                    )
                 )
 
     def _check_ast_features(self):
@@ -165,18 +150,17 @@ class Python35CompatChecker:
 
             # 检查数字字面量中的下划线 (Python 3.6+)
             # 使用Constant而不是已弃用的Num
-            if isinstance(node, (ast.Num, ast.Constant)):
-                if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
-                    lines = self.code.split('\n')
-                    if node.lineno <= len(lines):
-                        line = lines[node.lineno - 1]
-                        if re.search(r'\b\d+_\d+\b', line):
-                            self.errors.append(
-                                "行 {}: {}".format(
-                                    node.lineno,
-                                    self.PY36_PLUS_FEATURES['underscores_in_numeric_literals']
-                                )
+            if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+                lines = self.code.split('\n')
+                if node.lineno <= len(lines):
+                    line = lines[node.lineno - 1]
+                    if re.search(r'\b\d+_\d+\b', line):
+                        self.errors.append(
+                            "行 {}: {}".format(
+                                node.lineno,
+                                self.PY36_PLUS_FEATURES['underscores_in_numeric_literals']
                             )
+                        )
 
             # 检查海象运算符 := (Python 3.8+)
             if hasattr(ast, 'NamedExpr') and isinstance(node, ast.NamedExpr):
@@ -185,11 +169,13 @@ class Python35CompatChecker:
                 )
 
             # 检查仅位置参数 / (Python 3.8+)
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                if hasattr(node.args, 'posonlyargs') and node.args.posonlyargs:
-                    self.errors.append(
-                        "行 {}: {}".format(node.lineno, self.PY38_PLUS_FEATURES['positional_only'])
-                    )
+            if (
+                isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                and hasattr(node.args, 'posonlyargs') and node.args.posonlyargs
+            ):
+                self.errors.append(
+                    "行 {}: {}".format(node.lineno, self.PY38_PLUS_FEATURES['positional_only'])
+                )
 
 
 def check_python35_compatibility(code: str) -> tuple[bool, list[str]]:
@@ -215,7 +201,7 @@ def check_file_python35_compatibility(filepath: str) -> tuple[bool, list[str]]:
         (是否兼容, 错误列表)
     """
     try:
-        with open(filepath, 'r', encoding='utf-8') as f:
+        with open(filepath, encoding='utf-8') as f:
             code = f.read()
     except FileNotFoundError:
         return False, ["文件不存在: {}".format(filepath)]

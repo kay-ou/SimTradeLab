@@ -1,12 +1,12 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 """
 测试核心对象: Portfolio, Position
 """
 
-import pytest
 from datetime import datetime
+
+import pytest
 
 from simtradelab.ptrade.object import Portfolio, Position
 
@@ -103,7 +103,7 @@ class TestPortfolio:
         portfolio.add_position('600000.SH', 1000, 10.0, datetime(2024, 1, 1))
 
         # 卖出超过持仓
-        with pytest.raises(ValueError, match="卖出数量.*超过持仓"):
+        with pytest.raises(ValueError, match=r"卖出数量.*超过持仓"):
             portfolio.remove_position('600000.SH', 1500, datetime(2024, 1, 2))
 
 
@@ -159,7 +159,7 @@ class TestPortfolioDividendTax:
 
     def test_dividend_tax_short_term(self, portfolio):
         """测试短期持股分红税（≤30天）"""
-        from datetime import datetime, timedelta
+        from datetime import datetime
         
         buy_date = datetime(2024, 1, 1)
         sell_date = datetime(2024, 1, 15)  # 持有14天
@@ -175,7 +175,7 @@ class TestPortfolioDividendTax:
 
     def test_dividend_tax_medium_term(self, portfolio):
         """测试中期持股分红税（31-365天）"""
-        from datetime import datetime, timedelta
+        from datetime import datetime
 
         buy_date = datetime(2024, 1, 1)
         sell_date = datetime(2024, 3, 1)  # 持有60天
@@ -190,7 +190,7 @@ class TestPortfolioDividendTax:
 
     def test_dividend_tax_long_term(self, portfolio):
         """测试长期持股分红税（>365天）"""
-        from datetime import datetime, timedelta
+        from datetime import datetime
 
         buy_date = datetime(2024, 1, 1)
         sell_date = datetime(2025, 2, 1)  # 持有397天
@@ -205,7 +205,7 @@ class TestPortfolioDividendTax:
 
     def test_fifo_tax_calculation(self, portfolio):
         """测试FIFO批次分红税计算"""
-        from datetime import datetime, timedelta
+        from datetime import datetime
         
         # 第一批：1000股，持有短期
         portfolio.add_position('600000.SH', 1000, 10.0, datetime(2024, 1, 1))
@@ -246,7 +246,6 @@ class TestPortfolioProperties:
 
     def test_positions_value(self, portfolio):
         """测试positions_value"""
-        from datetime import datetime
         
         # 初始为0
         assert portfolio.positions_value == 0.0

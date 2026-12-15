@@ -39,8 +39,13 @@ jobs:
             echo "new_release=true" >> $GITHUB_OUTPUT
           fi
 
-  create-tag:
+  tests:
     needs: check-version
+    if: needs.check-version.outputs.new_release == 'true'
+    uses: ./.github/workflows/test.yml
+
+  create-tag:
+    needs: [check-version, tests]
     if: needs.check-version.outputs.new_release == 'true'
     runs-on: ubuntu-latest
     steps:

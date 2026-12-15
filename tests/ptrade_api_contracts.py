@@ -1,11 +1,11 @@
 """Machine-readable support contracts for documented PTrade backtest APIs."""
 
-from simtradelab.ptrade.lifecycle_config import API_ALLOWED_PHASES_LOOKUP
+from simtradelab.ptrade.api import PtradeAPI
 from simtradelab.ptrade.broker_profile import (
     BROKER_PROFILES,
     BROKER_STRICT_UNSUPPORTED_APIS,
 )
-from simtradelab.ptrade.api import PtradeAPI
+from simtradelab.ptrade.lifecycle_config import API_ALLOWED_PHASES_LOOKUP
 
 SUPPORTED_PTRADE_APIS = (
     "set_universe",

@@ -6,8 +6,38 @@ from pandas.testing import assert_frame_equal
 
 from simtradelab.backtest.backtest_stats import StatsCollector
 from simtradelab.ptrade.api import PtradeAPI
-from simtradelab.ptrade.strategy_engine import StrategyExecutionEngine
 from simtradelab.ptrade.config_manager import config
+from simtradelab.ptrade.strategy_engine import StrategyExecutionEngine
+
+
+@pytest.mark.parametrize("profile", ["auto", "guosheng", "dongguan"])
+@pytest.mark.parametrize("fill", ["nan", "pre"])
+@pytest.mark.parametrize("fields", [["close"], ["close", "high"]])
+def test_history_stock_columns_preserve_alignment_and_order(ptrade_api, profile, fill, fields):
+    dates = pd.to_datetime(["2024-01-02", "2024-01-03", "2024-01-04"])
+    ptrade_api.broker_profile = profile
+    ptrade_api.context.current_dt = dates[-1]
+    ptrade_api.data_context.trade_days = dates
+    ptrade_api.data_context.stock_data_dict = {
+        "600000.SH": pd.DataFrame({"close": [10.0, 11.0, 12.0], "high": [15.0, 16.0, 17.0]}, index=dates),
+        "000001.SZ": pd.DataFrame({"close": [20.0, 21.0], "high": [25.0, 26.0]}, index=dates[1:]),
+    }
+    result = ptrade_api.get_history(
+        3, field=fields, security_list=["000001.SZ", "MISSING", "600000.SH"], include=True, fill=fill
+    )
+    if len(fields) == 1:
+        assert isinstance(result, pd.DataFrame)
+    else:
+        assert isinstance(result, PtradeAPI.PanelLike)
+    for field in fields:
+        offset = 5.0 if field == "high" else 0.0
+        first = 20.0 + offset if fill == "pre" else float("nan")
+        expected = pd.DataFrame(
+            {"000001.SZ": [first, 20.0 + offset, 21.0 + offset], "600000.SH": [10.0 + offset, 11.0 + offset, 12.0 + offset]},
+            index=dates,
+        )
+        actual = result if len(fields) == 1 else result[field]
+        assert_frame_equal(pd.DataFrame(actual), expected)
 
 
 @pytest.mark.parametrize("count", [0, -1])
@@ -188,7 +218,7 @@ def test_get_history_aggregated_minutes_respect_session_boundaries(
             freq=f"{minutes}min",
         )
     )
-    expected_index = [trade_days[0] + pd.Timedelta(hours=15)] + today_labels
+    expected_index = [trade_days[0] + pd.Timedelta(hours=15), *today_labels]
     assert list(result.index) == expected_index
     assert len(result) == count
     assert not result["close"].isna().any()
@@ -511,7 +541,8 @@ def test_get_history_cache_isolated_by_broker_profile(ptrade_api):
     )
 
     assert not isinstance(auto_result.columns, pd.MultiIndex)
-    assert isinstance(shanxi_result.columns, pd.MultiIndex)
+    assert list(shanxi_result.columns) == ["code", "open", "close"]
+    assert shanxi_result["code"].tolist() == [stocks[0]] * 2 + [stocks[1]] * 2
 
 
 def test_engine_applies_dividend_to_cash_and_position_lot(ptrade_api, simple_log):

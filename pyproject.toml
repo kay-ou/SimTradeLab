@@ -29,11 +29,13 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "pandas>=1.5.0",
-    # pyarrow 26 起运行时强制 numpy>=2，而它的元数据不再声明 numpy 依赖，
-    # pip 会解析出与 numpy<2 冲突的组合并在 import 时炸掉全部 parquet 读取
+    "pandas>=1.5.0; python_version < '3.13'",
+    "pandas>=2.2.3; python_version >= '3.13'",
+    # 保留 NumPy 1.x 的旧 pandas 环境；Python 3.13 使用支持它的 NumPy 2/pandas。
+    # pyarrow 26 要求 NumPy 2，保留此上限以避免破坏 NumPy 1.x 环境。
     "pyarrow>=10.0.0,<26",
-    "numpy>=1.20.0,<2.0",
+    "numpy>=1.20.0,<2.0; python_version < '3.13'",
+    "numpy>=2.1.0,<3.0; python_version >= '3.13'",
     "cachetools>=5.0.0,<6.0.0",
     "joblib>=1.0.0,<2.0.0",
     "matplotlib>=3.5.0,<4.0.0",
@@ -68,7 +70,7 @@ build-backend = "uv_build"
 
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py39"
 line-length = 120
 src = ["src"]
 
@@ -102,3 +104,4 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]

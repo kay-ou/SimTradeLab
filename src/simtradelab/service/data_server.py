@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -15,33 +14,15 @@
 """
 
 
-import pandas as pd
-import atexit
+from __future__ import annotations
+
 import weakref
+
+import pandas as pd
+
+from ..i18n import t
 from ..ptrade.object import LazyDataDict
 from ..utils.config import config as global_config
-from ..i18n import t
-
-
-_KNOWN_MARKET_DIRS = {"cn", "us"}
-
-
-def _migrate_legacy_data(data_path):
-    """旧版扁平目录自动迁移到 data/cn/ 结构（一次性）"""
-    from pathlib import Path
-    data_path = Path(data_path)
-    if data_path.name in _KNOWN_MARKET_DIRS:
-        return
-    if (data_path / "stocks").exists() and not (data_path / "cn").exists():
-        cn_path = data_path / "cn"
-        cn_path.mkdir()
-        for item in ["stocks", "stock_1m", "metadata", "exrights", "fundamentals",
-                      "valuation", "ptrade_adj_pre.parquet",
-                      "ptrade_adj_post.parquet", "manifest.json"]:
-            src = data_path / item
-            if src.exists():
-                src.rename(cn_path / item)
-        print(t("data.migrated", old=data_path, new=cn_path))
 
 
 class DataServer:
@@ -63,12 +44,9 @@ class DataServer:
         if not hasattr(self, "_data_contexts"):
             self._data_contexts = weakref.WeakSet()
             self.data_version = 0
-        base_path = str(Path(data_path).expanduser().resolve()) if data_path else global_config.data_path
+        base_path = str(Path(data_path or global_config.data_path).expanduser().resolve())
 
-        # 旧版扁平目录自动迁移到 data/cn/
-        _migrate_legacy_data(Path(base_path))
-
-        # 解析市场子目录：若 base_path 已是市场目录则不再追加
+        # 优先读取市场子目录；旧版扁平目录原地读取，不移动数据文件。
         base = Path(base_path)
         if base.name == profile.data_dir_name:
             resolved_path = str(base)
@@ -78,20 +56,20 @@ class DataServer:
 
         # 路径变更时强制重新初始化
         if DataServer._initialized:
-            if resolved_path != self.data_path:
+            if resolved_path != self.data_path or profile.code != self._market:
                 self._clear_all_caches()
                 DataServer._initialized = False
             else:
                 print(t("data.using_cached"))
-                if required_data is not None:
-                    self._ensure_data_loaded(required_data, frequency)
+                requested = required_data if required_data is not None else {'price', 'valuation', 'fundamentals', 'exrights'}
+                self._ensure_data_loaded(requested, frequency)
                 return
 
         print("=" * 70)
         print(t("data.first_load"))
         print("=" * 70)
 
-        self._market = market
+        self._market = profile.code
         self._default_benchmark = profile.default_benchmark
         self.data_path = resolved_path
 
@@ -126,9 +104,6 @@ class DataServer:
         self._load_data(required_data, frequency)
         self._publish_data_update()
 
-        # 注册清理函数：进程退出时自动关闭文件
-        atexit.register(self._cleanup_on_exit)
-
         DataServer._initialized = True
 
     def register_data_context(self, data_context):
@@ -149,10 +124,6 @@ class DataServer:
             if cache is not None:
                 cache.clear_cache()
 
-    def _cleanup_on_exit(self):
-        """进程退出时清理资源"""
-        pass
-
     def _load_data(self, required_data=None, frequency='1d'):
         """加载数据
 
@@ -165,7 +136,7 @@ class DataServer:
             required_data = {'price', 'valuation', 'fundamentals', 'exrights'}
 
         # 记录需要加载的数据类型
-        self._loaded_data_types = required_data
+        self._loaded_data_types = set(required_data)
         self._frequency = frequency
         from ..ptrade import storage
 
@@ -368,7 +339,7 @@ class DataServer:
             missing.add('price')
 
         # 分钟回测需要加载分钟数据
-        if frequency == '1m' and self.stock_data_dict_1m is None:
+        if frequency == '1m' and 'price_1m' not in self._loaded_data_types:
             missing.add('price_1m')
 
         if not missing:
@@ -496,6 +467,3 @@ class DataServer:
         if cls._instance.valuation_dict is not None:
             print(t("data.status_mode", mode=t("data.preload_mode") if cls._instance.valuation_dict._preload else t("data.lazy_mode")))
 
-    def __del__(self):
-        """析构时清空缓存"""
-        pass

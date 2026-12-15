@@ -23,7 +23,7 @@ from collections.abc import Callable
 from datetime import date as datetime_date
 from functools import wraps
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, ClassVar, Optional
 
 import numpy as np
 import pandas as pd
@@ -35,7 +35,6 @@ from simtradelab.utils.perf import timer
 
 from ..utils.paths import get_strategies_path
 from . import storage
-from .cache_manager import cache_manager
 from .broker_profile import (
     is_api_supported_for_broker,
     needs_broker_support_guard,
@@ -69,6 +68,7 @@ _API_KWARG_ALIASES = {
     "get_stock_blocks": {"stock": "stock_code", "security_list": "stock_code"},
     "set_margin_rate": {"security": "transaction_code", "rate": "margin_rate"},
     "get_margin_rate": {"security": "transaction_code"},
+    "get_CCI": {"close": "high"},
 }
 
 # 兼容文档中可传但本地回测不使用的扩展参数
@@ -275,6 +275,8 @@ def validate_lifecycle(func: Callable) -> Callable:
         if kwargs:
             kwargs = dict(kwargs)
             alias_map = _API_KWARG_ALIASES.get(api_name, {})
+            if api_name == "get_CCI" and (args or "low" in kwargs):
+                alias_map = {}
             for old_name, new_name in alias_map.items():
                 if old_name in kwargs and new_name not in kwargs:
                     kwargs[new_name] = kwargs.pop(old_name)
@@ -287,12 +289,11 @@ def validate_lifecycle(func: Callable) -> Callable:
                 raise NotImplementedError(t("api.broker_api_unsupported", profile=profile, api_name=api_name))
 
         controller = self.context._lifecycle_controller if self.context else None
-        if controller and controller._current_phase:
-            if controller._current_phase.value not in allowed_phases:
-                raise PTradeLifecycleError(
-                    f"API '{api_name}' cannot be called in phase "
-                    f"'{controller._current_phase.value}'. Allowed: {allowed_phases}"
-                )
+        if controller and controller._current_phase and controller._current_phase.value not in allowed_phases:
+            raise PTradeLifecycleError(
+                f"API '{api_name}' cannot be called in phase "
+                f"'{controller._current_phase.value}'. Allowed: {allowed_phases}"
+            )
         return func(self, *args, **kwargs)
 
     return wrapper
@@ -502,10 +503,7 @@ class PtradeAPI:
 
     def get_Ashares(self, date: str | None = None) -> list[str]:
         """返回A股代码列表，支持历史查询"""
-        if date is None:
-            target_date = self.context.current_dt
-        else:
-            target_date = pd.Timestamp(date)
+        target_date = self.context.current_dt if date is None else pd.Timestamp(date)
 
         if self.data_context.stock_metadata.empty:
             return list(self.data_context.stock_data_dict.keys())
@@ -558,10 +556,7 @@ class PtradeAPI:
             raise RuntimeError("交易日历数据未加载")
         all_trade_days = self.data_context.trade_days
 
-        if end_date is None:
-            end_dt = self.context.current_dt
-        else:
-            end_dt = pd.Timestamp(end_date)
+        end_dt = self.context.current_dt if end_date is None else pd.Timestamp(end_date)
 
         if count is not None:
             if start_date is not None:
@@ -617,10 +612,7 @@ class PtradeAPI:
                 base_idx = all_trade_days.get_loc(valid_days[0]) if len(valid_days) else len(all_trade_days)
             else:
                 valid_days = all_trade_days[all_trade_days <= base_date]
-                if len(valid_days) == 0:
-                    base_idx = 0
-                else:
-                    base_idx = all_trade_days.get_loc(valid_days[-1])
+                base_idx = 0 if len(valid_days) == 0 else all_trade_days.get_loc(valid_days[-1])
 
         target_idx = base_idx + day
 
@@ -698,7 +690,7 @@ class PtradeAPI:
     # ==================== 基本面API ====================
 
     # 定义字段所属表的映射
-    FUNDAMENTAL_TABLES = {
+    FUNDAMENTAL_TABLES: ClassVar = {
         "valuation": [
             "trading_day",
             "total_value",
@@ -772,13 +764,13 @@ class PtradeAPI:
             "roa_ebit_ttm",
         ],
     }
-    FUNDAMENTAL_TABLE_ALIASES = {
+    FUNDAMENTAL_TABLE_ALIASES: ClassVar = {
         "balance_statement",
         "income_statement",
         "cashflow_statement",
         "eps",
     }
-    FUNDAMENTAL_DEFAULT_FIELDS = ["secu_code", "secu_abbr", "publ_date", "end_date"]
+    FUNDAMENTAL_DEFAULT_FIELDS: ClassVar = ["secu_code", "secu_abbr", "publ_date", "end_date"]
 
     @staticmethod
     def _latest_row_idx_by_date(df: pd.DataFrame, date_column: str, query_ts: pd.Timestamp) -> int | None:
@@ -835,25 +827,20 @@ class PtradeAPI:
                 raise ValueError(t("api.gf_unsupported_param_by_broker", profile=profile, param_name="date_type"))
             if is_dataframe is not None:
                 raise ValueError(t("api.gf_unsupported_param_by_broker", profile=profile, param_name="is_dataframe"))
-        elif profile == "shanxi":
-            if date_type is not None:
-                raise ValueError(t("api.gf_unsupported_param_by_broker", profile=profile, param_name="date_type"))
-            if is_dataframe is None:
-                is_dataframe = False
-        else:
-            if is_dataframe is None:
-                is_dataframe = True
+        elif profile == "shanxi" and date_type is not None:
+            raise ValueError(t("api.gf_unsupported_param_by_broker", profile=profile, param_name="date_type"))
         # 统一处理：将单个股票代码转换为列表
-        if isinstance(security, str):
-            stocks = [security]
-        else:
-            stocks = security
+        stocks = [security] if isinstance(security, str) else security
 
         if table == "valuation":
             if fields is None:
                 fields = ["trading_day", "total_value", "secu_code"]
             elif isinstance(fields, str):
                 fields = [fields]
+            empty_fields = fields
+            if profile == "dongguan":
+                # 东莞实测返回字段表，并附带名称和字符串交易日期。
+                fields = [*sorted(set(fields) - {"secu_abbr", "trading_day"}), "secu_abbr", "trading_day"]
             data_dict = self.data_context.valuation_dict
         else:
             valid_tables = set(self.FUNDAMENTAL_TABLES) | self.FUNDAMENTAL_TABLE_ALIASES
@@ -876,10 +863,13 @@ class PtradeAPI:
             data_dict = self.data_context.fundamentals_dict
 
         # 如果未指定date，使用回测当前日期
-        if date is None:
-            query_ts = self.context.current_dt
-        else:
-            query_ts = pd.Timestamp(date)
+        query_ts = self.context.current_dt if date is None else pd.Timestamp(date)
+        if table == "valuation" and profile == "dongguan":
+            query_ts = pd.Timestamp(query_ts)
+            if self.context.mode.value == "backtest":
+                # 回测当天估值尚不可见；更早的显式日期不再向前偏移。
+                cutoff = pd.Timestamp(self.context.current_dt).normalize() - pd.Timedelta(nanoseconds=1)
+                query_ts = min(query_ts, cutoff)
         cache_key = (table, query_ts)
 
         # 获取或创建日期索引缓存（LRUCache 自动淘汰）
@@ -927,8 +917,14 @@ class PtradeAPI:
                             idx = _datetime_index_ns(df.index).searchsorted(query_ts.value, side="right")
                             if idx > 0:
                                 date_indices[stock] = idx - 1
-                except Exception:
-                    # 静默忽略错误，继续处理其他股票
+                except Exception as error:
+                    # 保留逐股票容错，记录诊断以便区分缺失数据和处理失败。
+                    self.log.warning(
+                        t(
+                            "api.gf_index_failed", table=table, stock=stock, date=query_ts,
+                            error=f"{type(error).__name__}: {error}",
+                        )
+                    )
                     continue
 
         result_data = {}
@@ -989,7 +985,9 @@ class PtradeAPI:
                     elif field == "secu_code":
                         stock_data[field] = stock
                     elif field == "secu_abbr":
-                        if (
+                        if table == "valuation" and profile == "dongguan" and field in df.columns:
+                            stock_data[field] = df[field].values[idx]
+                        elif (
                             not self.data_context.stock_metadata.empty
                             and stock in self.data_context.stock_metadata.index
                         ):
@@ -999,6 +997,8 @@ class PtradeAPI:
                     elif field == "trading_day":
                         value = self._date_value_from_row(df, idx, "date", "trading_day")
                         if value is not None:
+                            if table == "valuation" and profile == "dongguan":
+                                value = pd.Timestamp(value).strftime("%Y-%m-%d")
                             stock_data[field] = value
                     elif field == "end_date":
                         value = self._date_value_from_row(df, idx, "end_date", "date")
@@ -1018,10 +1018,8 @@ class PtradeAPI:
         df = (
             pd.DataFrame.from_dict(result_data, orient="index", columns=fields)
             if result_data
-            else pd.DataFrame(columns=fields)
+            else pd.DataFrame(columns=empty_fields if table == "valuation" else fields)
         )
-        if profile == "shanxi" and is_dataframe is False:
-            return df.to_dict(orient="index")
         return df
 
     # ==================== 行情API ====================
@@ -1351,10 +1349,14 @@ class PtradeAPI:
         # 文档要求 start_date 与 count 必须且只能选择一个
         if (not has_start_date) and (not has_count):
             raise ValueError(t("api.get_price_start_count_exclusive"))
+        if count is not None and (not isinstance(count, (int, np.integer)) or isinstance(count, bool) or count <= 0):
+            raise ValueError("function get_price: count must be greater than 0")
+        if profile != "auto" and has_start_date and frequency in _PERIOD_FREQ_RULE:
+            raise ValueError("function get_price: period frequencies require end_date and count")
 
         # 券商差异：山西支持 dypre，国盛/东莞不支持
         valid_fq = ["pre", "post", None]
-        if profile in ("shanxi", "auto"):
+        if profile in ("shanxi", "community", "auto"):
             valid_fq = ["pre", "post", "dypre", None]
         if fq not in valid_fq:
             raise ValueError(t("api.get_price_invalid_fq", valid_fq=valid_fq, fq=fq, fq_type=type(fq)))
@@ -1374,6 +1376,8 @@ class PtradeAPI:
 
         if count is not None:
             end_dt = pd.Timestamp(end_date) if end_date else pd.Timestamp(self.context.current_dt)
+            if profile != "auto":
+                end_dt = min(end_dt, pd.Timestamp(self.context.current_dt).normalize() - pd.Timedelta(nanoseconds=1))
             result = {}
             for stock in stocks:
                 stock_df = self._get_stock_df_by_frequency(stock, frequency, fq=fq, base_dt=end_dt)
@@ -1408,6 +1412,8 @@ class PtradeAPI:
         else:
             start_dt = pd.Timestamp(start_date) if start_date else None
             end_dt = pd.Timestamp(end_date) if end_date else self.context.current_dt
+            if profile != "auto":
+                end_dt = min(pd.Timestamp(end_dt), pd.Timestamp(self.context.current_dt).normalize() - pd.Timedelta(nanoseconds=1))
 
             result = {}
             for stock in stocks:
@@ -1469,12 +1475,17 @@ class PtradeAPI:
                 selected_fields = [f for f in fields_list if f in stock_df.columns]
                 selected = stock_df[selected_fields] if len(fields_list) > 0 else stock_df
                 dtype_items = []
+                if profile in ("community", "shanxi"):
+                    dtype_items.append(("datetime", "<i8"))
                 for f in selected.columns:
                     if profile == "shanxi" and f == "unlimited":
                         dtype_items.append((f, "<i8"))
                     else:
                         dtype_items.append((f, "<f8"))
                 arr = np.empty(len(selected), dtype=dtype_items)
+                if profile in ("community", "shanxi"):
+                    date_format = "%Y%m%d%H%M" if frequency in _MINUTE_FREQ_MINUTES else "%Y%m%d"
+                    arr["datetime"] = selected.index.strftime(date_format).astype("int64")
                 for f in selected.columns:
                     if profile == "shanxi" and f == "unlimited":
                         arr[f] = selected[f].astype("int64").values
@@ -1495,23 +1506,33 @@ class PtradeAPI:
                 ret["unlimited"] = ret["unlimited"].astype("int64")
             return _PTradeDataFrame(ret)
 
-        if len(fields_list) == 1:
-            field_name = fields_list[0]
-            data = {stock: stock_df[field_name] for stock, stock_df in result.items() if field_name in stock_df.columns}
-            ret = _PTradeDataFrame(data) if data else _PTradeDataFrame()
-            if profile == "shanxi" and field_name == "unlimited" and not ret.empty:
-                ret = ret.astype("int64")
+        if profile in ("community", "shanxi"):
+            frames = {stock: frame[[f for f in fields_list if f in frame.columns]] for stock, frame in result.items()}
+            ret = self._long_market_frame(frames, stocks)
+            if profile == "shanxi":
+                for field_name in ("unlimited", "is_open"):
+                    if field_name in ret.columns:
+                        ret[field_name] = ret[field_name].astype("int64")
             return ret
 
         panel_data = {}
         for field_name in fields_list:
             data = {stock: stock_df[field_name] for stock, stock_df in result.items() if field_name in stock_df.columns}
             df = _PTradeDataFrame(data)
-            if profile == "shanxi" and field_name == "unlimited" and not df.empty:
-                df = df.astype("int64")
             panel_data[field_name] = df
 
-        return self.PanelLike(panel_data)
+        return panel_data[fields_list[0]] if len(fields_list) == 1 else self.PanelLike(panel_data)
+
+    @staticmethod
+    def _long_market_frame(frames: dict[str, pd.DataFrame], stocks: list[str]) -> pd.DataFrame:
+        """Community/Shanxi Python 3.11 format: datetime index with a code column."""
+        result = []
+        for stock in stocks:
+            if stock in frames:
+                frame = frames[stock].copy()
+                frame.insert(0, "code", stock)
+                result.append(frame)
+        return _PTradeDataFrame(pd.concat(result)) if result else _PTradeDataFrame()
 
     @validate_lifecycle
     def get_trend_data(
@@ -1562,6 +1583,7 @@ class PtradeAPI:
         data_count: int = 50,
         start_pos: int = 0,
         search_direction: int = 1,
+        is_dict: bool = False,
     ) -> OrderedDict:
         """获取逐笔成交行情（本地股票回测不支持逐笔流）"""
         return self._get_individual_transaction_impl(stocks, data_count, start_pos, search_direction)
@@ -1573,6 +1595,7 @@ class PtradeAPI:
         data_count: int = 50,
         start_pos: int = 0,
         search_direction: int = 1,
+        is_dict: bool = False,
     ) -> None:
         """获取逐笔委托行情（当前本地回测不支持交易/L2行情接口）"""
         _ = (stocks, data_count, start_pos, search_direction)
@@ -1608,6 +1631,7 @@ class PtradeAPI:
         start_pos: int = 0,
         search_direction: int = 1,
         data_count: int = 50,
+        is_dict: bool = False,
     ) -> None:
         """获取分时成交行情（当前本地回测不支持交易/L2行情接口）"""
         _ = (symbols, query_date, start_pos, search_direction, data_count)
@@ -1938,11 +1962,25 @@ class PtradeAPI:
             self.log.warning(t("api.get_history_empty", stocks=security_list, count=count, frequency=frequency, fq=fq))
             final_result = {} if is_dict else _PTradeDataFrame()
         elif is_dict:
-            # 兼容历史测试契约：{stock: {field: ndarray}}
             final_result = OrderedDict()
             for stock in stocks:
                 if stock in result:
-                    final_result[stock] = result[stock]
+                    if profile == "auto":
+                        final_result[stock] = result[stock]
+                    else:
+                        dates = result_dates[stock]
+                        date_format = "%Y%m%d%H%M" if frequency in _MINUTE_FREQ_MINUTES else "%Y%m%d"
+                        dtype = [("datetime", "<i8")]
+                        dtype.extend(
+                            (field_name, "<i8" if profile == "shanxi" and field_name in {"unlimited", "is_open"} else "<f8")
+                            for field_name in fields if field_name in result[stock]
+                        )
+                        values = np.empty(len(dates), dtype=dtype)
+                        values["datetime"] = dates.strftime(date_format).astype("int64")
+                        for field_name in fields:
+                            if field_name in result[stock]:
+                                values[field_name] = result[stock][field_name]
+                        final_result[stock] = values
         else:
             stocks_list = [security_list] if is_single_stock else stocks
 
@@ -1961,84 +1999,9 @@ class PtradeAPI:
                         index=stock_dates.to_pydatetime() if stock_dates is not None else None,
                     )
 
-            elif profile == "shanxi":
-                # 山西证券：MultiIndex(field, stock) + datetime 行索引
-                all_dates = {}
-                for stock in stocks_list:
-                    if stock in result_dates:
-                        all_dates[stock] = result_dates[stock]
-                if not all_dates:
-                    final_result = _PTradeDataFrame()
-                else:
-                    ref_stock = max(all_dates, key=lambda s: len(all_dates[s]))
-                    ref_dates = all_dates[ref_stock]
-
-                    col_data = {}
-                    for field_name in fields:
-                        for stock in stocks_list:
-                            if stock not in result or field_name not in result[stock]:
-                                continue
-                            stock_dates = all_dates.get(stock)
-                            vals = result[stock][field_name]
-                            if stock_dates is not None and len(stock_dates) == len(ref_dates) and stock_dates.equals(ref_dates):
-                                col_data[(field_name, stock)] = vals
-                            else:
-                                s = pd.Series(vals, index=stock_dates.to_pydatetime() if stock_dates is not None else None)
-                                s = s.reindex(ref_dates.to_pydatetime())
-                                col_data[(field_name, stock)] = s.values
-
-                    final_result = _PTradeDataFrame(col_data, index=ref_dates.to_pydatetime())
-                    final_result.columns = pd.MultiIndex.from_tuples(
-                        final_result.columns, names=["field", "code"]
-                    )
-
-            elif len(fields) == 1:
-                field_name = fields[0]
-                all_dates = {stock: result_dates[stock] for stock in stocks_list if stock in result_dates}
-                ref_dates = all_dates[max(all_dates, key=lambda s: len(all_dates[s]))] if all_dates else None
-                if ref_dates is not None:
-                    df_data = {}
-                    ref_index = ref_dates.to_pydatetime()
-                    for stock in stocks_list:
-                        if stock not in result or field_name not in result[stock]:
-                            continue
-                        stock_dates = result_dates.get(stock)
-                        vals = result[stock][field_name]
-                        if stock_dates is not None:
-                            series = pd.Series(vals, index=stock_dates.to_pydatetime()).reindex(ref_index)
-                            if fill == "pre":
-                                series = series.ffill().bfill()
-                            df_data[stock] = series.values
-                        else:
-                            df_data[stock] = vals
-                else:
-                    df_data = {
-                        stock: result[stock][field_name]
-                        for stock in stocks_list
-                        if stock in result and field_name in result[stock]
-                    }
-                if field_name == "unlimited":
-                    target_dtype = "int64" if profile == "shanxi" else "float64"
-                    df_data = {k: v.astype(target_dtype, copy=False) for k, v in df_data.items()}
-                # Newly-listed stocks may have fewer bars than count;
-                # left-pad with NaN to align to trading calendar (PTrade convention)
-                if ref_dates is None and df_data and len(set(len(v) for v in df_data.values())) > 1:
-                    mx = max(len(v) for v in df_data.values())
-                    df_data = {
-                        k: np.concatenate(
-                            [
-                                np.full(mx - len(v), (v[0] if (fill == "pre" and len(v) > 0) else np.nan)),
-                                v.astype(float),
-                            ]
-                        )
-                        if len(v) < mx
-                        else v
-                        for k, v in df_data.items()
-                    }
-                final_result = _PTradeDataFrame(
-                    df_data,
-                    index=ref_dates.to_pydatetime() if ref_dates is not None else None,
-                )
+            elif profile in ("community", "shanxi"):
+                frames = {stock: pd.DataFrame(data, index=result_dates[stock]) for stock, data in result.items()}
+                final_result = self._long_market_frame(frames, stocks_list)
 
             else:
                 all_dates = {stock: result_dates[stock] for stock in stocks_list if stock in result_dates}
@@ -2066,6 +2029,10 @@ class PtradeAPI:
                             for stock in stocks_list
                             if stock in result and field_name in result[stock]
                         }
+                    if len(fields) == 1 and field_name == "unlimited":
+                        df_data = {k: v.astype("float64", copy=False) for k, v in df_data.items()}
+                    # Newly-listed stocks may have fewer bars than count;
+                    # left-pad with NaN to align to trading calendar (PTrade convention).
                     if ref_index is None and df_data and len(set(len(v) for v in df_data.values())) > 1:
                         mx = max(len(v) for v in df_data.values())
                         df_data = {
@@ -2081,7 +2048,7 @@ class PtradeAPI:
                         }
                     panel_data[field_name] = _PTradeDataFrame(df_data, index=ref_index)
 
-                final_result = self.PanelLike(panel_data)
+                final_result = panel_data[fields[0]] if len(fields) == 1 else self.PanelLike(panel_data)
 
         # 券商差异：unlimited 返回类型（shanxi=int64, 其他=float64）
         if isinstance(final_result, pd.DataFrame) and not final_result.empty:
@@ -2285,11 +2252,8 @@ class PtradeAPI:
         available_dates = self._sorted_index_dates
 
         # 如果未指定日期，使用回测当前日期
-        if date is None:
-            query_date = self.context.current_dt.strftime("%Y%m%d")
-        else:
-            # 统一日期格式为YYYYMMDD
-            query_date = date.replace("-", "")
+        # 统一日期格式为YYYYMMDD。
+        query_date = self.context.current_dt.strftime("%Y%m%d") if date is None else date.replace("-", "")
 
         # 默认日期保留CSI半年度调仓月末代理；显式历史日期禁止读取未来快照
         month = int(query_date[4:6])
@@ -2381,10 +2345,7 @@ class PtradeAPI:
         if not self.has_price_limit:
             return {s: 0 for s in (security if isinstance(security, list) else [security])}
 
-        if isinstance(security, str):
-            securities = [security]
-        else:
-            securities = security
+        securities = [security] if isinstance(security, str) else security
 
         if query_date is None:
             query_dt = self.context.current_dt if self.context else pd.Timestamp.now()
@@ -2557,7 +2518,35 @@ class PtradeAPI:
 
         return -rounded
 
-    def _submit_order(self, security: str, amount: int, price: float) -> Optional[str]:
+    def _uses_resting_limit_orders(self) -> bool:
+        return (
+            self.broker_profile == "dongguan"
+            and self.context.frequency == "1m"
+            and self.context.mode.value == "backtest"
+        )
+
+    def _process_open_orders(self) -> None:
+        """Match Dongguan resting limits against the next minute's execution price."""
+        if not self._uses_resting_limit_orders():
+            return
+        for order in list(self.context.blotter.open_orders):
+            price = self.order_processor.get_execution_price(order.symbol, None, order.amount > 0)
+            if price is None:
+                continue
+            if (order.amount > 0 and price > order.limit) or (order.amount < 0 and price < order.limit):
+                continue
+            self._submit_order(order.symbol, order.amount, price, existing_order=order)
+
+    def _expire_open_orders(self) -> None:
+        """The Dongguan backtest cancels unfinished orders at the end of the day."""
+        if self._uses_resting_limit_orders():
+            for order in list(self.context.blotter.open_orders):
+                self.context.blotter.cancel_order(order, status="6")
+
+    def _submit_order(
+        self, security: str, amount: int, price: float,
+        limit_price: Optional[float] = None, existing_order: Any = None,
+    ) -> Optional[str]:
         """创建订单→注册blotter→执行→更新状态→收集回调。返回 order_id 或 None。"""
         bar_volume = self.order_processor._get_current_bar_volume(security)
         if bar_volume is None:
@@ -2566,6 +2555,35 @@ class PtradeAPI:
         if bar_volume == 0:
             self.log.warning(t("order.volume_zero", stock=security))
             return None
+
+        if existing_order is None and limit_price is not None and self._uses_resting_limit_orders():
+            if not np.isfinite(limit_price) or limit_price <= 0:
+                return None
+            market_price = self.order_processor.get_execution_price(security, None, amount > 0)
+            if market_price is None:
+                return None
+            if (amount > 0 and market_price > limit_price) or (amount < 0 and market_price < limit_price):
+                if amount > 0:
+                    amount = self._adjust_buy_amount(security, amount, limit_price)
+                    if amount is None:
+                        return None
+                else:
+                    position = self.context.portfolio.positions.get(security)
+                    if position is None:
+                        return None
+                    sellable = position.enable_amount if self.context.t_plus_1 else position.amount
+                    if sellable <= 0:
+                        return None
+                    amount = -min(
+                        self.order_processor.adjust_sell_amount_for_t1(security, abs(amount)),
+                        position.amount,
+                    )
+                order_id, order = self.order_processor.create_order(security, amount, limit_price)
+                order.status = "2"
+                self.context.blotter.all_orders.append(order)
+                self.context.blotter.open_orders.append(order)
+                return order_id
+            price = market_price
 
         fill_amount = self.order_processor.limit_fill_amount(
             security, abs(amount), bar_volume
@@ -2578,10 +2596,16 @@ class PtradeAPI:
             )
         amount = fill_amount if amount > 0 else -fill_amount
 
-        order_id, order = self.order_processor.create_order(security, amount, price)
-        if self.context and self.context.blotter:
-            self.context.blotter.all_orders.append(order)
+        if existing_order is None:
+            order_id, order = self.order_processor.create_order(security, amount, price)
+            if self.context and self.context.blotter:
+                self.context.blotter.all_orders.append(order)
+        else:
+            order = existing_order
+            order_id = str(order.id)
+            order.amount = amount
 
+        commission_before = getattr(self.context, "total_commission", 0.0)
         if amount > 0:
             self.log.info(t("api.order_buy", order_id=order_id, stock=security, amount=amount))
             success = self.order_processor.execute_buy(security, amount, price)
@@ -2590,7 +2614,10 @@ class PtradeAPI:
             success = self.order_processor.execute_sell(security, abs(amount), price)
 
         order.status = "8" if success else "9"
+        if existing_order is not None:
+            self.context.blotter.open_orders.remove(order)
         if success:
+            order._trading_fee = getattr(self.context, "total_commission", 0.0) - commission_before
             order.filled = amount
             if self.context and self.context.blotter:
                 self.context.blotter.filled_orders.append(order)
@@ -2662,7 +2689,7 @@ class PtradeAPI:
             amount = self._adjust_sell_amount(security, amount)
             if amount == 0:
                 return None
-        return self._submit_order(security, amount, price)
+        return self._submit_order(security, amount, price, limit_price=limit_price)
 
     @validate_lifecycle
     def order_market(
@@ -2673,7 +2700,7 @@ class PtradeAPI:
         self._unsupported_api("order_market", "交易接口")
 
     @validate_lifecycle
-    def ipo_stocks_order(self, market_type: int | None = None, black_stocks: str | list[str] | None = None) -> None:
+    def ipo_stocks_order(self, market_type: int | None = None, black_stocks: str | list[str] | None = None, submarket_type: str | None = None) -> None:
         """新股一键申购（当前本地回测不支持交易申购接口）"""
         _ = (market_type, black_stocks)
         self._unsupported_api("ipo_stocks_order", "交易接口")
@@ -2741,38 +2768,38 @@ class PtradeAPI:
 
     @validate_lifecycle
     def margincash_open(
-        self, security: str, amount: int, limit_price: float | None = None, market_type: int | None = None
+        self, security: str, amount: int, limit_price: float | None = None, market_type: int | None = None, cash_group: int | None = None
     ) -> Optional[str]:
         """融资买入（当前本地回测不支持两融交易）"""
         _ = (security, amount, limit_price, market_type)
         self._unsupported_api("margincash_open", "两融接口")
 
     @validate_lifecycle
-    def margincash_close(self, security: str, amount: int, limit_price: float | None = None) -> Optional[str]:
+    def margincash_close(self, security: str, amount: int, limit_price: float | None = None, market_type: int | None = None, cash_group: int | None = None) -> Optional[str]:
         """卖券还款（当前本地回测不支持两融交易）"""
         _ = (security, amount, limit_price)
         self._unsupported_api("margincash_close", "两融接口")
 
     @validate_lifecycle
-    def margincash_direct_refund(self, value: float) -> None:
+    def margincash_direct_refund(self, value: float, cash_group: int | None = None) -> None:
         """直接还款（当前本地回测不支持两融交易）"""
         _ = value
         self._unsupported_api("margincash_direct_refund", "两融接口")
 
     @validate_lifecycle
-    def marginsec_open(self, security: str, amount: int, limit_price: float | None = None) -> Optional[str]:
+    def marginsec_open(self, security: str, amount: int, limit_price: float | None = None, cash_group: int | None = None) -> Optional[str]:
         """融券卖出（当前本地回测不支持两融交易）"""
         _ = (security, amount, limit_price)
         self._unsupported_api("marginsec_open", "两融接口")
 
     @validate_lifecycle
-    def marginsec_close(self, security: str, amount: int, limit_price: float | None = None) -> Optional[str]:
+    def marginsec_close(self, security: str, amount: int, limit_price: float | None = None, market_type: int | None = None, cash_group: int | None = None) -> Optional[str]:
         """买券还券（当前本地回测不支持两融交易）"""
         _ = (security, amount, limit_price)
         self._unsupported_api("marginsec_close", "两融接口")
 
     @validate_lifecycle
-    def marginsec_direct_refund(self, security: str, amount: int) -> None:
+    def marginsec_direct_refund(self, security: str, amount: int, cash_group: int | None = None) -> None:
         """直接还券（当前本地回测不支持两融交易）"""
         _ = (security, amount)
         self._unsupported_api("marginsec_direct_refund", "两融接口")
@@ -2788,7 +2815,7 @@ class PtradeAPI:
         self._unsupported_api("get_marginsec_stocks", "两融接口")
 
     @validate_lifecycle
-    def get_margin_contract(self) -> None:
+    def get_margin_contract(self, compact_source: int | None = None) -> None:
         """合约查询（当前本地回测不支持两融查询）"""
         self._unsupported_api("get_margin_contract", "两融接口")
 
@@ -2818,37 +2845,37 @@ class PtradeAPI:
         self._unsupported_api("get_assure_security_list", "两融接口")
 
     @validate_lifecycle
-    def get_margincash_open_amount(self, security: str, price: float | None = None) -> None:
+    def get_margincash_open_amount(self, security: str, price: float | None = None, cash_group: int | None = None) -> None:
         """融资标的最大可买数量查询（当前本地回测不支持两融查询）"""
         _ = (security, price)
         self._unsupported_api("get_margincash_open_amount", "两融接口")
 
     @validate_lifecycle
-    def get_margincash_close_amount(self, security: str, price: float | None = None) -> None:
+    def get_margincash_close_amount(self, security: str, price: float | None = None, cash_group: int | None = None) -> None:
         """卖券还款标的最大可卖数量查询（当前本地回测不支持两融查询）"""
         _ = (security, price)
         self._unsupported_api("get_margincash_close_amount", "两融接口")
 
     @validate_lifecycle
-    def get_marginsec_open_amount(self, security: str, price: float | None = None) -> None:
+    def get_marginsec_open_amount(self, security: str, price: float | None = None, cash_group: int | None = None) -> None:
         """融券标的最大可卖数量查询（当前本地回测不支持两融查询）"""
         _ = (security, price)
         self._unsupported_api("get_marginsec_open_amount", "两融接口")
 
     @validate_lifecycle
-    def get_marginsec_close_amount(self, security: str, price: float | None = None) -> None:
+    def get_marginsec_close_amount(self, security: str, price: float | None = None, cash_group: int | None = None) -> None:
         """买券还券标的最大可买数量查询（当前本地回测不支持两融查询）"""
         _ = (security, price)
         self._unsupported_api("get_marginsec_close_amount", "两融接口")
 
     @validate_lifecycle
-    def get_margin_entrans_amount(self, security: str) -> None:
+    def get_margin_entrans_amount(self, security: str, cash_group: int | None = None) -> None:
         """现券还券数量查询（当前本地回测不支持两融查询）"""
         _ = security
         self._unsupported_api("get_margin_entrans_amount", "两融接口")
 
     @validate_lifecycle
-    def get_enslo_security_info(self) -> None:
+    def get_enslo_security_info(self, cash_group: int | None = None) -> None:
         """融券头寸信息查询（当前本地回测不支持两融查询）"""
         self._unsupported_api("get_enslo_security_info", "两融接口")
 
@@ -2987,11 +3014,10 @@ class PtradeAPI:
         if delta < 0:
             sell_amount = abs(delta)
             # 科创板非清仓卖出必须≥200股
-            if self.lot_size == 100 and security.startswith("688"):
-                if sell_amount < 200 and sell_amount < current_amount:
-                    self.log.warning(t("api.star_min_200"))
-                    return None
-        return self._submit_order(security, delta, price)
+            if self.lot_size == 100 and security.startswith("688") and sell_amount < 200 and sell_amount < current_amount:
+                self.log.warning(t("api.star_min_200"))
+                return None
+        return self._submit_order(security, delta, price, limit_price=limit_price)
 
     @validate_lifecycle
     def order_value(self, security: str, value: float, limit_price: float | None = None) -> Optional[str]:
@@ -3035,7 +3061,7 @@ class PtradeAPI:
             amount = self._adjust_buy_amount(security, target_amount, price)
             if amount is None:
                 return None
-            return self._submit_order(security, amount, price)
+            return self._submit_order(security, amount, price, limit_price=limit_price)
         else:
             sell_value = abs(value)
             target_amount = int(sell_value / price / min_lot) * min_lot
@@ -3059,7 +3085,7 @@ class PtradeAPI:
                 )
                 return None
 
-            return self._submit_order(security, -target_amount, price)
+            return self._submit_order(security, -target_amount, price, limit_price=limit_price)
 
     @validate_lifecycle
     def order_target_value(self, security: str, value: float, limit_price: float | None = None) -> Optional[str]:
@@ -3086,10 +3112,7 @@ class PtradeAPI:
             return None
 
         min_lot = self.lot_size
-        if value <= 0:
-            target_amount = 0
-        else:
-            target_amount = int(value / execution_price / min_lot) * min_lot
+        target_amount = 0 if value <= 0 else int(value / execution_price / min_lot) * min_lot
 
         delta = target_amount - current_amount
         if delta == 0:
@@ -3183,16 +3206,24 @@ class PtradeAPI:
             price = float(order.limit) if order.limit is not None else 0.0
             side = "买" if order.amount > 0 else "卖"
             order_id = str(order.id)
+            trading_id = order_id[:8]
+            entrust_id = order.entrust_no or order_id[:6]
+            trade_time = str(order.dt) if order.dt else ""
+            if self.broker_profile in ("community", "guosheng"):
+                entrust_id = int(entrust_id, 10 if str(entrust_id).isdigit() else 16)
+            if self.broker_profile == "community":
+                trading_id = int(trading_id, 16)
+                trade_time = order.dt
             trades.setdefault(order_id, []).append(
                 [
-                    order_id[:8],
-                    order.entrust_no or order_id[:6],
+                    trading_id,
+                    entrust_id,
                     _to_ptrade_long_suffix(order.symbol),
                     side,
                     volume,
                     price,
                     volume * price,
-                    str(order.dt) if order.dt else "",
+                    trade_time,
                 ]
             )
         return trades
@@ -3209,6 +3240,8 @@ class PtradeAPI:
         """
         if self.context and self.context.portfolio:
             position = self.context.portfolio.positions.get(security)
+            if position is None:
+                position = self.context.portfolio.positions.get(_normalize_code(security))
             if position is not None:
                 return position
             return Position(security, 0, 0.0, t_plus_1=self.context.t_plus_1)
@@ -3231,13 +3264,16 @@ class PtradeAPI:
         if security is None:
             return positions.copy()
         security_list = [security] if isinstance(security, str) else security
-        return {s: positions[s] for s in security_list if s in positions}
+        return {
+            s: positions[s if s in positions else _normalize_code(s)]
+            for s in security_list if s in positions or _normalize_code(s) in positions
+        }
 
     @validate_lifecycle
     def cancel_order(self, order_param: Any) -> None:
         """取消订单"""
         if self.context and self.context.blotter:
-            self.context.blotter.cancel_order(order_param)
+            self.context.blotter.cancel_order(order_param, status="6")
         return None
 
     def flush_order_callbacks(self) -> list[dict]:
@@ -3311,10 +3347,7 @@ class PtradeAPI:
         if min_commission is not None and min_commission <= 0:
             raise ValueError("IQInvalidArgument: 佣金费率和最低交易佣金不能小于或者等于0,请核对后重新输入")
 
-        if commission_ratio is not None:
-            kwargs = {"commission_ratio": commission_ratio}
-        else:
-            kwargs = {}
+        kwargs = {"commission_ratio": commission_ratio} if commission_ratio is not None else {}
         if min_commission is not None:
             kwargs["min_commission"] = min_commission
         if type is not None:
@@ -3404,7 +3437,7 @@ class PtradeAPI:
         self._unsupported_api("get_margin_rate", "期货接口")
 
     @validate_lifecycle
-    def run_interval(self, context: Any, func: Callable, seconds: int = 10) -> None:
+    def run_interval(self, context: Any, func: Callable, seconds: int = 10, interval_timer_ranges: list | None = None) -> None:
         """定时运行函数（秒级，仅实盘）
 
         Args:
@@ -3466,7 +3499,7 @@ class PtradeAPI:
             )
         return positions
 
-    def get_user_name(self) -> str:
+    def get_user_name(self, login_account: bool = True) -> str:
         """获取登录终端的资金账号
 
         Returns:
@@ -3488,7 +3521,7 @@ class PtradeAPI:
 
         target = base if not user_path else (base / user_path)
         target.mkdir(parents=True, exist_ok=True)
-        if profile in ("guosheng", "dongguan"):
+        if profile in ("guosheng", "dongguan", "community"):
             return None
         return str(target)
 
@@ -3514,7 +3547,7 @@ class PtradeAPI:
                     "volume": abs(order.filled if order.filled else order.amount),
                     "price": order.limit if order.limit is not None else 0.0,
                     "total_money": abs((order.filled if order.filled else order.amount) * (order.limit or 0.0)),
-                    "trading_fee": 0.0,
+                    "trading_fee": getattr(order, "_trading_fee", 0.0),
                     "trade_time": str(order.dt) if order.dt else "",
                 }
             )
@@ -3525,12 +3558,16 @@ class PtradeAPI:
     @validate_lifecycle
     def get_frequency(self) -> str:
         """获取当前业务周期"""
-        return getattr(self.context, "frequency", "1d")
+        frequency = getattr(self.context, "frequency", "1d")
+        if self.broker_profile in ("community", "shanxi"):
+            return {"1d": "daily", "1m": "minute"}.get(frequency, frequency)
+        return frequency
 
     @validate_lifecycle
     def get_business_type(self) -> str:
         """获取当前策略业务类型"""
-        return str(getattr(self.context.g, "business_type", "stock")).upper()
+        business_type = str(getattr(self.context.g, "business_type", "stock"))
+        return business_type.lower() if self.broker_profile in ("community", "shanxi") else business_type.upper()
 
     @validate_lifecycle
     def get_cb_list(self) -> None:
@@ -3634,8 +3671,8 @@ class PtradeAPI:
         """
         try:
             import talib
-        except ImportError:
-            raise ImportError("get_MACD需要安装ta-lib库: pip install ta-lib")
+        except ImportError as error:
+            raise ImportError("get_MACD需要安装ta-lib库: pip install ta-lib") from error
 
         if not isinstance(close, np.ndarray):
             close = np.array(close, dtype=float)
@@ -3666,8 +3703,8 @@ class PtradeAPI:
         """
         try:
             import talib
-        except ImportError:
-            raise ImportError("get_KDJ需要安装ta-lib库: pip install ta-lib")
+        except ImportError as error:
+            raise ImportError("get_KDJ需要安装ta-lib库: pip install ta-lib") from error
 
         if not isinstance(high, np.ndarray):
             high = np.array(high, dtype=float)
@@ -3706,8 +3743,8 @@ class PtradeAPI:
         """
         try:
             import talib
-        except ImportError:
-            raise ImportError("get_RSI需要安装ta-lib库: pip install ta-lib")
+        except ImportError as error:
+            raise ImportError("get_RSI需要安装ta-lib库: pip install ta-lib") from error
 
         if not isinstance(close, np.ndarray):
             close = np.array(close, dtype=float)
@@ -3717,6 +3754,7 @@ class PtradeAPI:
 
         return rsi
 
+    @validate_lifecycle
     def get_CCI(
         self, high: np.ndarray, low: np.ndarray | None = None, close: np.ndarray | None = None, n: int = 14
     ) -> np.ndarray:
@@ -3733,20 +3771,18 @@ class PtradeAPI:
         """
         try:
             import talib
-        except ImportError:
-            raise ImportError("get_CCI需要安装ta-lib库: pip install ta-lib")
+        except ImportError as error:
+            raise ImportError("get_CCI需要安装ta-lib库: pip install ta-lib") from error
 
         # 兼容文档中的 get_CCI(close, n) 形式
         if close is None:
             if low is None:
                 close = high
                 low = high
-                high = high
             elif np.isscalar(low):
                 n = int(low)
                 close = high
                 low = high
-                high = high
             else:
                 close = high
 

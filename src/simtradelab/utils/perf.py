@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -9,8 +8,8 @@
 
 
 import time
-from functools import wraps
 from contextlib import contextmanager
+from functools import wraps
 
 
 def format_elapsed_time(elapsed: float) -> str:

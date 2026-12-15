@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 #
@@ -20,12 +19,14 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Optional
 
-from .lifecycle_controller import LifecycleController
-from .config_manager import config
 from simtradelab.ptrade.object import (
     Blotter,
     Portfolio,
 )
+
+from .config_manager import config
+from .lifecycle_controller import LifecycleController
+
 
 class PTradeMode(Enum):
     """PTrade运行模式"""
@@ -60,7 +61,7 @@ class Context:
     current_dt: Optional[datetime] = None  # 当前时间
     frequency: str = '1d'  # 回测频率 '1d'日线 '1m'分钟线
     t_plus_1: bool = True  # T+1交易限制
-    broker_profile: str = "auto"  # 券商API口径（auto/guosheng/dongguan/shanxi）
+    broker_profile: str = "auto"  # API口径（auto/community/guosheng/dongguan/shanxi）
 
     # === 生命周期管理 ===
     _lifecycle_controller: Optional[LifecycleController] = None

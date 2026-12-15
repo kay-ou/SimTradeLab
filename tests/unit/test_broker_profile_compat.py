@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import warnings
 
@@ -94,13 +93,13 @@ class TestBrokerProfileCompat:
         _set_broker_profile(ptrade_api, "auto")
         ptrade_api.context.current_dt = test_dates[-1]
 
-        with pytest.raises(ValueError, match="start_date|count"):
+        with pytest.raises(ValueError, match=r"start_date|count"):
             ptrade_api.get_price(
                 "600000.SH",
                 fields="close",
             )
 
-        with pytest.raises(ValueError, match="start_date|count"):
+        with pytest.raises(ValueError, match=r"start_date|count"):
             ptrade_api.get_price(
                 "600000.SH",
                 start_date="2024-01-01",
@@ -367,8 +366,8 @@ class TestBrokerProfileCompat:
                 security_list=["600000.SH"],
             )
         assert isinstance(result, pd.DataFrame)
-        # shanxi 多股票返回 MultiIndex(field, code) 列
-        assert str(result[("unlimited", "600000.SH")].dtype) == "int64"
+        assert result["code"].tolist() == ["600000.SH"] * 5
+        assert str(result["unlimited"].dtype) == "int64"
 
     def test_get_price_is_dict_structured_auto(self, ptrade_api, test_dates):
         _set_broker_profile(ptrade_api, "auto")
@@ -420,14 +419,14 @@ class TestBrokerProfileCompat:
                 date_type="report_date",
             )
 
-    def test_get_fundamentals_shanxi_default_returns_dict(self, ptrade_api):
+    def test_get_fundamentals_shanxi_default_returns_df(self, ptrade_api):
         _set_broker_profile(ptrade_api, "shanxi")
         result = ptrade_api.get_fundamentals(
             security="600000.SH",
             table="valuation",
             fields=["pb_ratio"],
         )
-        assert isinstance(result, dict)
+        assert isinstance(result, pd.DataFrame)
 
     def test_get_fundamentals_shanxi_is_dataframe_true_returns_df(self, ptrade_api):
         _set_broker_profile(ptrade_api, "shanxi")

@@ -8,6 +8,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -120,3 +122,53 @@ def test_get_fundamentals_rejects_unknown_table(ptrade_api):
 
     with pytest.raises(ValueError):
         ptrade_api.get_fundamentals("600000.SH", "not_a_table", fields="roe", date="2024-05-01")
+
+
+@pytest.mark.parametrize("profile", ["community", "guosheng", "dongguan", "shanxi"])
+@pytest.mark.parametrize("error_type", [ValueError, RuntimeError])
+def test_fundamental_index_failure_logs_context_and_keeps_other_stocks(
+    ptrade_api, data_context, monkeypatch, caplog, profile, error_type
+):
+    ptrade_api.broker_profile = profile
+    ptrade_api.log = logging.getLogger("simtradelab.test.fundamentals")
+    broken = pd.DataFrame({"date": [pd.Timestamp("2024-01-02")], "total_shares": [100.0]})
+    data_context.valuation_dict = {
+        "BROKEN": broken,
+        "000001.SZ": pd.DataFrame({"date": [pd.Timestamp("2024-01-02")], "total_shares": [42.0]}),
+    }
+    original = ptrade_api._latest_row_idx_by_date
+
+    def select_row(frame, column, query_ts):
+        if frame is broken:
+            raise error_type("index failure")
+        return original(frame, column, query_ts)
+
+    monkeypatch.setattr(ptrade_api, "_latest_row_idx_by_date", select_row)
+    with caplog.at_level(logging.WARNING):
+        result = ptrade_api.get_fundamentals(
+            ["BROKEN", "000001.SZ"], "valuation", fields="total_shares", date="2024-01-02"
+        )
+    assert result.index.tolist() == ["000001.SZ"]
+    assert result.loc["000001.SZ", "total_shares"] == 42.0
+    assert len(caplog.records) == 1
+    message = caplog.records[0].getMessage()
+    for value in ("get_fundamentals", "BROKEN", "valuation", "2024-01-02", error_type.__name__, "index failure"):
+        assert value in message
+
+
+@pytest.mark.parametrize("profile", ["community", "guosheng", "dongguan", "shanxi"])
+def test_missing_fundamental_data_keeps_empty_result_without_warning(ptrade_api, data_context, caplog, profile):
+    ptrade_api.broker_profile = profile
+    ptrade_api.log = logging.getLogger("simtradelab.test.fundamentals")
+    data_context.valuation_dict = {
+        "NO_DATA": None,
+        "EMPTY": pd.DataFrame(columns=["date", "total_shares"]),
+    }
+    with caplog.at_level(logging.WARNING):
+        result = ptrade_api.get_fundamentals(
+            ["MISSING", "NO_DATA", "EMPTY"], "valuation", fields="total_shares", date="2024-01-02"
+        )
+    assert isinstance(result, pd.DataFrame)
+    assert result.empty
+    assert result.columns.tolist() == ["total_shares"]
+    assert caplog.records == []

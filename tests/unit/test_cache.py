@@ -1,18 +1,14 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 """
 测试缓存管理器
 """
 
-import pytest
 from datetime import datetime
 
-from simtradelab.ptrade.cache_manager import (
-    cache_manager,
-    CacheNamespace,
-    UnifiedCacheManager
-)
+import pytest
+
+from simtradelab.ptrade.cache_manager import CacheNamespace, UnifiedCacheManager, cache_manager
 
 
 class TestCacheNamespace:

@@ -1,16 +1,16 @@
-# -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2025 Kay
 """
 测试生命周期控制器
 """
 
+import pytest
+
+from simtradelab.ptrade.lifecycle_config import API_ALLOWED_PHASES_LOOKUP
 from simtradelab.ptrade.lifecycle_controller import (
     LifecyclePhase,
     PTradeLifecycleError,
 )
-from simtradelab.ptrade.lifecycle_config import API_ALLOWED_PHASES_LOOKUP
-import pytest
 
 
 class TestLifecycleController:

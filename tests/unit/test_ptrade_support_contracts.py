@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 
 from simtradelab.ptrade.api import PtradeAPI, _normalize_code
+from simtradelab.ptrade.broker_profile import BROKER_PROFILES
 from simtradelab.ptrade.lifecycle_config import API_ALLOWED_PHASES_LOOKUP
 from simtradelab.ptrade.lifecycle_controller import LifecyclePhase
-from simtradelab.ptrade.broker_profile import BROKER_PROFILES
 from tests.ptrade_api_contracts import (
     PTRADE_API_CONTRACTS,
     SUPPORTED_PTRADE_APIS,
@@ -277,7 +277,7 @@ def test_documentation_contract_workflow_covers_guarded_files():
     }
     for path in behavior_test_paths:
         assert f"- '{path}'" in workflow
-    assert "uv run pytest tests/unit/test_ptrade_support_contracts.py -q" in workflow
+    assert "uv run pytest tests/unit/test_ptrade_support_contracts.py tests/unit/test_api_test_inventory.py tests/unit/test_ptrade_documented_versions.py tests/unit/test_ptrade_version_coverage_report.py -q" in workflow
 
 
 def test_full_support_references_collected_behavior_tests():
