@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import weakref
 
-import pandas as pd
+from simtradelab.utils.pandas_compat import to_datetime_mixed
 
 
 class DataContext:
@@ -83,11 +83,11 @@ class DataContext:
         # 预解析 stock_metadata 日期列为 Timestamp（优化 get_Ashares 性能）
         if self.stock_metadata is not None and not self.stock_metadata.empty:
             if 'listed_date' in self.stock_metadata.columns:
-                self.listed_date_ts = pd.to_datetime(self.stock_metadata['listed_date'], format='mixed', errors='coerce')
+                self.listed_date_ts = to_datetime_mixed(self.stock_metadata['listed_date'], errors='coerce')
             else:
                 self.listed_date_ts = None
             if 'de_listed_date' in self.stock_metadata.columns:
-                self.de_listed_date_ts = pd.to_datetime(self.stock_metadata['de_listed_date'], format='mixed', errors='coerce')
+                self.de_listed_date_ts = to_datetime_mixed(self.stock_metadata['de_listed_date'], errors='coerce')
             else:
                 self.de_listed_date_ts = None
         else:

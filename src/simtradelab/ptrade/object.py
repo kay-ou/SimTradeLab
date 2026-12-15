@@ -485,6 +485,8 @@ class Order(BaseModel):
     priceGear: Optional[int] = Field(default=None, description="盘口档位")
     status: str = Field(default='0', description="订单状态：'0'未报, '1'待报, '2'已报")
     _trading_fee: float = PrivateAttr(default=0.0)
+    _execution_price: Optional[float] = PrivateAttr(default=None)
+    _execution_dt: Optional[datetime] = PrivateAttr(default=None)
 
     model_config = {"arbitrary_types_allowed": True}
 

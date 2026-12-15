@@ -17,11 +17,26 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal, assert_series_equal
 
-from simtradelab.ptrade.api import PtradeAPI
+from simtradelab.ptrade.api import PtradeAPI, _datetime_index_right
 from simtradelab.ptrade.cache_manager import cache_manager
 from simtradelab.ptrade.context import Context, PTradeMode
 from simtradelab.ptrade.lifecycle_controller import LifecyclePhase
 from simtradelab.ptrade.object import Portfolio
+
+
+@pytest.mark.parametrize("unit", ["s", "ms", "us", "ns"])
+@pytest.mark.parametrize("origin", ["1969-12-31 23:59:59", "2024-01-01"])
+@pytest.mark.parametrize("offset_ns", [-1, 0, 1, 999, 1000, 999999999, 1000000000])
+@pytest.mark.parametrize("tz", [None, "Asia/Shanghai"])
+def test_datetime_index_right_preserves_cutoff_in_native_units(unit, origin, offset_ns, tz):
+    base = pd.Timestamp(origin)
+    index = pd.DatetimeIndex(np.array([base.asm8, (base + pd.Timedelta(seconds=1)).asm8], dtype="datetime64[%s]" % unit))
+    cutoff = base + pd.Timedelta(nanoseconds=offset_ns)
+    if tz:
+        index = index.tz_localize(tz)
+        cutoff = cutoff.tz_localize(tz)
+    expected = sum(value <= cutoff for value in index)
+    assert _datetime_index_right(index, cutoff) == expected
 
 
 def _make_api(data_context, simple_log, current_dt: str = "2024-01-05") -> PtradeAPI:
@@ -108,7 +123,6 @@ def test_daily_date_index_normalizes_non_ns_datetime_index(data_context, simple_
     date_dict, sorted_i8 = api.get_stock_date_index(stock)
     query_value = pd.Timestamp("2024-01-02").value
 
-    assert stock_df.index.dtype == np.dtype("datetime64[us]")
     assert sorted_i8[1] == query_value
     assert date_dict[query_value] == 1
     assert api._resolve_daily_index(stock, stock_df, pd.Timestamp("2024-01-02")) == 1

@@ -39,13 +39,32 @@ jobs:
             echo "new_release=true" >> $GITHUB_OUTPUT
           fi
 
+      - name: Validate release notes
+        if: steps.check.outputs.new_release == 'true'
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          version = os.environ["RELEASE_VERSION"]
+          if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+              raise SystemExit("Invalid release version")
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          match = re.search(r"^## \[" + re.escape(version) + r"\][^\n]*\n(.*?)(?=^## \[|\Z)", changelog, re.M | re.S)
+          if match is None or not match.group(1).strip():
+              raise SystemExit("Missing or empty changelog section for " + version)
+          PY
+
   tests:
     needs: check-version
     if: needs.check-version.outputs.new_release == 'true'
     uses: ./.github/workflows/test.yml
 
   create-tag:
-    needs: [check-version, tests]
+    needs: [check-version, build]
     if: needs.check-version.outputs.new_release == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -85,7 +104,8 @@ jobs:
             --notes-file /tmp/release_notes.md
 
   build:
-    needs: [check-version, create-tag]
+    needs: [check-version, tests]
+    if: needs.check-version.outputs.new_release == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -114,7 +134,7 @@ jobs:
           path: dist/
 
   publish:
-    needs: [check-version, build]
+    needs: [check-version, build, create-release]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

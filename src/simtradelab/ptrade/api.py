@@ -31,6 +31,7 @@ from cachetools import LRUCache
 
 from simtradelab.i18n import t
 from simtradelab.ptrade.object import Position
+from simtradelab.utils.pandas_compat import to_datetime_mixed
 from simtradelab.utils.perf import timer
 
 from ..utils.paths import get_strategies_path
@@ -95,9 +96,9 @@ _MINUTE_FREQ_MINUTES = {
 
 _PERIOD_FREQ_RULE = {
     "1w": "W-FRI",
-    "mo": "M",
-    "1q": "Q",
-    "1y": "Y",
+    "mo": pd.offsets.MonthEnd(),
+    "1q": pd.offsets.QuarterEnd(startingMonth=12),
+    "1y": pd.offsets.YearEnd(),
 }
 
 _VALID_PRICE_FREQUENCIES = frozenset(["1d", *_MINUTE_FREQ_MINUTES, *_PERIOD_FREQ_RULE])
@@ -246,6 +247,14 @@ def _compute_hl_adj(adj_b: np.ndarray, h_raw: np.ndarray, l_raw: np.ndarray):
 def _datetime_index_ns(index: pd.DatetimeIndex) -> np.ndarray:
     """Return int64 nanoseconds, independent of pandas' stored datetime resolution."""
     return index.to_numpy(dtype="datetime64[ns]").view("i8")
+
+
+def _datetime_index_right(index: pd.DatetimeIndex, cutoff: Any) -> int:
+    """Find the inclusive cutoff without converting or copying the historical index."""
+    # Floor only the scalar cutoff to the index unit, including pre-epoch dates.
+    unit = getattr(index, "unit", "ns")  # pandas 1.5 stores datetime indexes in ns.
+    value = pd.Timestamp(cutoff).asm8.astype("datetime64[%s]" % unit).view("i8")
+    return int(index.asi8.searchsorted(value, side="right"))
 
 
 def _build_date_index(index: pd.DatetimeIndex) -> tuple[dict[int, int], np.ndarray]:
@@ -512,7 +521,7 @@ class PtradeAPI:
         if self.data_context.listed_date_ts is not None:
             listed = self.data_context.listed_date_ts <= target_date
         else:
-            listed = pd.to_datetime(self.data_context.stock_metadata["listed_date"], format="mixed") <= target_date
+            listed = to_datetime_mixed(self.data_context.stock_metadata["listed_date"]) <= target_date
 
         if self.data_context.de_listed_date_ts is not None:
             not_delisted = (self.data_context.stock_metadata["de_listed_date"] == "2900-01-01") | (
@@ -520,7 +529,7 @@ class PtradeAPI:
             )
         else:
             not_delisted = (self.data_context.stock_metadata["de_listed_date"] == "2900-01-01") | (
-                pd.to_datetime(self.data_context.stock_metadata["de_listed_date"], errors="coerce", format="mixed")
+                to_datetime_mixed(self.data_context.stock_metadata["de_listed_date"], errors="coerce")
                 > target_date
             )
 
@@ -928,6 +937,7 @@ class PtradeAPI:
                     continue
 
         result_data = {}
+        trading_day_strings = {}
 
         # 对于valuation表的total_value/float_value，需要用查询日期的收盘价实时计算
         need_realtime_total_value = table == "valuation" and "total_value" in fields
@@ -991,14 +1001,17 @@ class PtradeAPI:
                             not self.data_context.stock_metadata.empty
                             and stock in self.data_context.stock_metadata.index
                         ):
-                            stock_data[field] = self.data_context.stock_metadata.loc[stock, "stock_name"]
+                            stock_data[field] = self.data_context.stock_metadata.at[stock, "stock_name"]
                         else:
                             stock_data[field] = stock
                     elif field == "trading_day":
                         value = self._date_value_from_row(df, idx, "date", "trading_day")
                         if value is not None:
                             if table == "valuation" and profile == "dongguan":
-                                value = pd.Timestamp(value).strftime("%Y-%m-%d")
+                                value = pd.Timestamp(value)
+                                if value not in trading_day_strings:
+                                    trading_day_strings[value] = value.strftime("%Y-%m-%d")
+                                value = trading_day_strings[value]
                             stock_data[field] = value
                     elif field == "end_date":
                         value = self._date_value_from_row(df, idx, "end_date", "date")
@@ -1067,7 +1080,7 @@ class PtradeAPI:
         return _FREQ_ALIASES.get(f, f)
 
     @staticmethod
-    def _aggregate_kline(df: pd.DataFrame, rule: str) -> pd.DataFrame:
+    def _aggregate_kline(df: pd.DataFrame, rule: str | pd.DateOffset) -> pd.DataFrame:
         agg = {}
         for col in df.columns:
             if col == "open":
@@ -1193,7 +1206,7 @@ class PtradeAPI:
         if base_dt is None:
             base_idx = common_idx[-1]
         else:
-            pos = common_idx.searchsorted(base_dt, side="right") - 1
+            pos = _datetime_index_right(common_idx, base_dt) - 1
             if pos < 0:
                 return stock_df
             base_idx = common_idx[pos]
@@ -1387,15 +1400,15 @@ class PtradeAPI:
                 try:
                     if frequency in _MINUTE_FREQ_MINUTES or frequency in _PERIOD_FREQ_RULE:
                         # 分钟/周期数据：使用searchsorted查找
-                        # 用 DatetimeIndex.searchsorted 避免 datetime64[us] vs ns 单位不匹配
-                        idx = stock_df.index.searchsorted(end_dt, side="right") - 1
+                        # 只转换截止时间，避免复制历史索引及微秒/纳秒精度不匹配。
+                        idx = _datetime_index_right(stock_df.index, end_dt) - 1
                         if (
                             idx < 0
                             and self.context.frequency == "1d"
                             and end_dt == end_dt.normalize()
                         ):
                             end_of_day = end_dt.normalize() + pd.Timedelta(hours=15)
-                            idx = stock_df.index.searchsorted(end_of_day, side="right") - 1
+                            idx = _datetime_index_right(stock_df.index, end_of_day) - 1
                             if idx < 0:
                                 continue
                         current_idx = idx
@@ -2618,6 +2631,8 @@ class PtradeAPI:
             self.context.blotter.open_orders.remove(order)
         if success:
             order._trading_fee = getattr(self.context, "total_commission", 0.0) - commission_before
+            order._execution_price = float(price)
+            order._execution_dt = self.context.current_dt
             order.filled = amount
             if self.context and self.context.blotter:
                 self.context.blotter.filled_orders.append(order)
@@ -2627,10 +2642,10 @@ class PtradeAPI:
             {
                 "entrust_no": order.entrust_no or order_id[:6],
                 "error_info": "" if success else "委托失败",
-                "order_time": str(self.context.current_dt),
+                "order_time": str(order.dt),
                 "stock_code": security,
                 "amount": abs(amount),
-                "price": float(price),
+                "price": float(order.limit),
                 "business_amount": float(abs(amount)) if success else 0.0,
                 "status": "8" if success else "9",
                 "entrust_type": "0",
@@ -3179,6 +3194,16 @@ class PtradeAPI:
                 return [order]
         return []
 
+    @staticmethod
+    def _trade_execution_details(order: Any) -> tuple[float, Any]:
+        """Use fill details, retaining support for legacy manually constructed orders."""
+        price = getattr(order, "_execution_price", None)
+        executed_dt = getattr(order, "_execution_dt", None)
+        return (
+            float(price if price is not None else (order.limit or 0.0)),
+            executed_dt if executed_dt is not None else order.dt,
+        )
+
     def _iter_filled_orders(self) -> list[Any]:
         """Return filled Order objects for the current trading day."""
         if not self.context or not self.context.blotter:
@@ -3187,11 +3212,12 @@ class PtradeAPI:
         if self.context.current_dt is None:
             return orders
         current_date = pd.Timestamp(self.context.current_dt).date()
-        return [
-            order
-            for order in orders
-            if order.dt is not None and pd.Timestamp(order.dt).date() == current_date
-        ]
+        result = []
+        for order in orders:
+            _, executed_dt = self._trade_execution_details(order)
+            if executed_dt is not None and pd.Timestamp(executed_dt).date() == current_date:
+                result.append(order)
+        return result
 
     @validate_lifecycle
     def get_trades(self) -> dict[str, list[list[Any]]]:
@@ -3203,17 +3229,17 @@ class PtradeAPI:
         trades = {}
         for order in self._iter_filled_orders():
             volume = float(abs(order.filled if order.filled else order.amount))
-            price = float(order.limit) if order.limit is not None else 0.0
+            price, executed_dt = self._trade_execution_details(order)
             side = "买" if order.amount > 0 else "卖"
             order_id = str(order.id)
             trading_id = order_id[:8]
             entrust_id = order.entrust_no or order_id[:6]
-            trade_time = str(order.dt) if order.dt else ""
+            trade_time = str(executed_dt) if executed_dt is not None else ""
             if self.broker_profile in ("community", "guosheng"):
                 entrust_id = int(entrust_id, 10 if str(entrust_id).isdigit() else 16)
             if self.broker_profile == "community":
                 trading_id = int(trading_id, 16)
-                trade_time = order.dt
+                trade_time = executed_dt
             trades.setdefault(order_id, []).append(
                 [
                     trading_id,
@@ -3537,6 +3563,7 @@ class PtradeAPI:
         rows = []
         for order in self._iter_filled_orders():
             side = "buy" if order.amount > 0 else "sell"
+            price, executed_dt = self._trade_execution_details(order)
             rows.append(
                 {
                     "order_id": order.id,
@@ -3545,10 +3572,10 @@ class PtradeAPI:
                     "security_code": order.symbol,
                     "order_type": side,
                     "volume": abs(order.filled if order.filled else order.amount),
-                    "price": order.limit if order.limit is not None else 0.0,
-                    "total_money": abs((order.filled if order.filled else order.amount) * (order.limit or 0.0)),
+                    "price": price,
+                    "total_money": abs((order.filled if order.filled else order.amount) * price),
                     "trading_fee": getattr(order, "_trading_fee", 0.0),
-                    "trade_time": str(order.dt) if order.dt else "",
+                    "trade_time": str(executed_dt) if executed_dt is not None else "",
                 }
             )
 

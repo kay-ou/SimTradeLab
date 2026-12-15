@@ -70,11 +70,15 @@ jobs:
       - name: Check Ruff baseline
         run: uv run python script/check_ruff_baseline.py
 
-      - name: Run unit tests
-        run: uv run pytest tests/unit/ -v --tb=short
-
-      - name: Run integration tests
-        run: uv run pytest tests/integration/ -v --tb=short
+      - name: Run tests
+        env:
+          TEST_PYTHON_VERSION: ${{ matrix.python-version }}
+        run: |
+          if [ "$TEST_PYTHON_VERSION" = "3.11" ]; then
+            uv run pytest tests/ -v --tb=short --cov=simtradelab --cov-report=xml --cov-report=html
+          else
+            uv run pytest tests/ -v --tb=short
+          fi
 
       - name: Test package build and install
         run: |
@@ -86,10 +90,6 @@ jobs:
           python -c "import simtradelab; print('Package install test passed: ' + simtradelab.__version__)"
           simtradelab --help
 
-      - name: Generate coverage report
-        if: matrix.python-version == '3.11'
-        run: uv run pytest tests/ --cov=simtradelab --cov-report=xml --cov-report=html
-
       - name: Upload coverage to Codecov
         if: matrix.python-version == '3.11'
         uses: codecov/codecov-action@v5
@@ -98,3 +98,42 @@ jobs:
           flags: unittests
           name: codecov-umbrella
           fail_ci_if_error: false
+
+  dependency-compatibility:
+    runs-on: ubuntu-latest
+    env:
+      UV_NO_SYNC: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: minimum
+            python: "3.9"
+            pandas: "pandas==1.5.0"
+            numpy: "numpy==1.20.3"
+            talib: "TA-Lib==0.6.8"
+          - name: latest
+            python: "3.13"
+            pandas: "pandas>=3,<4"
+            numpy: "numpy>=2,<3"
+            talib: "TA-Lib>=0.6.8"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.0"
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+      - name: Install compatibility dependencies
+        env:
+          PANDAS_REQUIREMENT: ${{ matrix.pandas }}
+          NUMPY_REQUIREMENT: ${{ matrix.numpy }}
+          TALIB_REQUIREMENT: ${{ matrix.talib }}
+        run: |
+          uv venv
+          uv pip install -e ".[all]" "$PANDAS_REQUIREMENT" "$NUMPY_REQUIREMENT" "$TALIB_REQUIREMENT" "pytest>=8,<9" "pytest-cov>=5,<6"
+      - name: Run compatibility tests
+        run: uv run pytest tests/ -v --tb=short

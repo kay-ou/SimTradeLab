@@ -2,7 +2,10 @@
 
 import ast
 import re
+import textwrap
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -35,7 +38,28 @@ def test_reusable_test_workflow_keeps_release_checks():
     for command in (
         'uv run ruff check src tests --select E9,F63,F7,F82',
         'uv run python script/check_ruff_baseline.py',
-        'uv run pytest tests/unit/',
-        'uv run pytest tests/integration/',
+        'uv run pytest tests/',
     ):
         assert command in workflow
+
+
+@pytest.mark.parametrize("version, changelog, error", [
+    ("2.13.10", "# Changelog\n## [2.13.10] - 2026-12-15\nCurrent fix.\n## [2.13.9]\nOld fix.\n", None),
+    ("2.13.10", "## [2.13.9]\nOld fix.\n", "Missing or empty changelog"),
+    ("2.13.10", "## [2.13.10]\n\n## [2.13.9]\nOld fix.\n", "Missing or empty changelog"),
+    ("invalid", "", "Invalid release version"),
+])
+def test_release_note_validation_rejects_missing_or_empty_sections(tmp_path, monkeypatch, version, changelog, error):
+    workflow = (ROOT / '.github/workflows/publish.yml').read_text()
+    script = re.search(r"(?ms)^          python - <<'PY'\n(.*?)^          PY$", workflow)[1]
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv('RELEASE_VERSION', version)
+    Path('CHANGELOG.md').write_text(changelog)
+    namespace = {}
+    if error:
+        with pytest.raises(SystemExit, match=error):
+            exec(textwrap.dedent(script), namespace)
+    else:
+        exec(textwrap.dedent(script), namespace)
+        assert 'Current fix.' in namespace['match'][1]
+        assert 'Old fix.' not in namespace['match'][1]

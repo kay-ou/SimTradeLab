@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.13.10] - 2026-12-15
+
+### Fixed
+
+- Preserve documented broker-specific PTrade argument names, return structures and lifecycle restrictions, including mixed positional/keyword CCI calls.
+- Dongguan valuation queries in backtests exclude current-day rows and return the security name and string trading date alongside the requested fields.
+- Dongguan minute backtests retain unexecuted limit orders across bars, support cancellation and expire unfinished orders at the end of the day while preserving lot, T+1 and volume rules.
+- Resting orders retain their submission details; trade queries and CSV exports use the actual execution price and time. Order callbacks report submission details, and trade callbacks report execution details.
+- Trade exports retain the fees actually charged even after trading configuration changes.
+- Mixed-date parsing works with pandas 1.5, and minute/period queries handle pandas 3 microsecond indexes without losing the previous-day cutoff or repeatedly copying the historical index. Month, quarter and year aggregation use date offsets supported across pandas versions.
+- Python 3.9 imports no longer fail on runtime union annotations.
+
+### Changed
+
+- Python 3.13 installations use compatible NumPy 2/pandas dependencies while earlier Python versions retain NumPy 1 compatibility.
+- CI runs the complete suite across Python 3.9–3.13 and checks minimum and latest pandas/NumPy combinations. Release builds and changelog validation complete before tags are created.
+- A local CI entry point runs the workflow matrices, package installation checks and strict distribution validation before merging to main.
+- Removed unused imports and resolved the existing Ruff baseline.
+
+### Tests
+
+- Expanded broker API contract regressions for signatures, containers, dates, order execution, fees, callbacks and lifecycle boundaries.
+
 ## [2.13.9] - 2026-11-24
 
 ### Fixed

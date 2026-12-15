@@ -1,5 +1,6 @@
 import copy
 
+import numpy as np
 import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
@@ -8,6 +9,69 @@ from simtradelab.backtest.backtest_stats import StatsCollector
 from simtradelab.ptrade.api import PtradeAPI
 from simtradelab.ptrade.config_manager import config
 from simtradelab.ptrade.strategy_engine import StrategyExecutionEngine
+
+
+@pytest.mark.parametrize("profile", ["community", "guosheng", "dongguan", "shanxi"])
+@pytest.mark.parametrize("unit", ["us", "ns"])
+def test_price_count_cutoff_preserves_previous_minute_data(ptrade_api, profile, unit, monkeypatch):
+    stock = "600000.SH"
+    dates = pd.DatetimeIndex(np.array([
+        "2024-01-04T15:00", "2024-01-05T15:00", "2024-01-08T09:31",
+    ], dtype="datetime64[%s]" % unit))
+    ptrade_api.broker_profile = profile
+    ptrade_api.context.frequency = "1m"
+    ptrade_api.context.current_dt = pd.Timestamp("2024-01-08 10:00")
+    ptrade_api.data_context.stock_data_dict_1m = {
+        stock: pd.DataFrame({"close": [10.0, 11.0, 999.0]}, index=dates)
+    }
+
+    def reject_full_index_conversion(index):
+        pytest.fail("Minute queries must not convert the full historical index")
+
+    monkeypatch.setattr("simtradelab.ptrade.api._datetime_index_ns", reject_full_index_conversion)
+    result = ptrade_api.get_price(stock, frequency="1m", fields="close", count=2)
+    assert isinstance(result, pd.DataFrame)
+    assert result.index.tolist() == dates[:2].tolist()
+    assert result.columns.tolist() == ["close"]
+    assert result["close"].tolist() == [10.0, 11.0]
+
+
+@pytest.mark.parametrize("profile", ["community", "guosheng", "dongguan", "shanxi"])
+@pytest.mark.parametrize("frequency, expected_date, expected_close", [
+    ("1w", "2024-02-09", 405.0),
+    ("mo", "2024-01-31", 396.0),
+    ("1q", "2023-12-31", 365.0),
+    ("1y", "2023-12-31", 365.0),
+])
+def test_price_count_cutoff_preserves_completed_periods(ptrade_api, profile, frequency, expected_date, expected_close):
+    stock = "600000.SH"
+    dates = pd.date_range("2023-01-01", "2024-02-11")
+    prices = np.arange(1, len(dates) + 1, dtype=float)
+    frame = pd.DataFrame({"open": prices, "high": prices, "low": prices, "close": prices, "volume": 100.0}, index=dates)
+    ptrade_api.broker_profile = profile
+    ptrade_api.context.current_dt = pd.Timestamp("2024-02-11 10:00")
+    ptrade_api.data_context.stock_data_dict = {stock: frame}
+    result = ptrade_api.get_price(stock, frequency=frequency, fields="close", count=1)
+    assert result.index.tolist() == [pd.Timestamp(expected_date)]
+    assert result["close"].tolist() == [expected_close]
+
+
+@pytest.mark.parametrize("profile", ["community", "shanxi"])
+def test_price_period_cutoff_can_select_dypre_base(ptrade_api, profile):
+    stock = "600000.SH"
+    dates = pd.date_range("2024-01-01", "2024-02-11")
+    prices = np.arange(1, len(dates) + 1, dtype=float)
+    ptrade_api.broker_profile = profile
+    ptrade_api.context.current_dt = pd.Timestamp("2024-02-11 10:00")
+    ptrade_api.data_context.stock_data_dict = {
+        stock: pd.DataFrame({"open": prices, "high": prices, "low": prices, "close": prices, "volume": 100.0}, index=dates)
+    }
+    ptrade_api.data_context.adj_pre_cache = {
+        stock: pd.DataFrame({"adj_a": 1.0, "adj_b": 0.0}, index=dates)
+    }
+    result = ptrade_api.get_price(stock, frequency="1w", fields="close", count=1, fq="dypre")
+    assert result.index.tolist() == [pd.Timestamp("2024-02-09")]
+    assert result["close"].tolist() == [40.0]
 
 
 @pytest.mark.parametrize("profile", ["auto", "guosheng", "dongguan"])

@@ -12,12 +12,26 @@
 2. 推送 `main` 后，GitHub Actions（`.github/workflows/publish.yml`）自动：
 - 检查 `pyproject.toml` 版本是否已有 tag
 - 新版本先复用 `test.yml`，通过 Python 3.9–3.13 的测试、Ruff 和构建安装检查
+- 检查最低/最新依赖组合与版本变更说明，构建待发布包
 - 自动创建并推送 tag（`vX.Y.Z`）
 - 创建 GitHub Release（从 `CHANGELOG.md` 提取对应版本说明）
-- 构建并发布到 PyPI（Trusted Publishing）
+- 发布已构建的包到 PyPI（Trusted Publishing）
 - 安装回归验证
 
 ## 发布前检查
+
+在 `dev` 上先运行完整本地 CI：
+
+```bash
+make ci
+```
+
+需要 `make`、`uv` 和 `actionlint`，首次运行需要联网安装解释器和依赖。入口读取
+`test.yml` 的 Python 3.9–3.13 及最低/最新依赖矩阵，检查工作流、锁文件、
+变更说明、Ruff、全量测试、构建、隔离安装和 CLI，并执行 Twine 严格检查。
+所有临时环境和发布包在临时目录中创建。它不执行 Git 操作、上传覆盖率或发布；
+确认后再合并到 `main`，由 GitHub 执行云端 CI 和发布。
+单环境快速检查可运行 `uv run --locked --all-extras python script/local_ci.py --python 3.12`，这不代替完整矩阵。
 
 ```bash
 # 1) 工作区必须干净（除了你准备发布的改动）
@@ -166,4 +180,4 @@ PyPI 不支持覆盖同版本重新发布。若发布失败或有问题：
 - MINOR（`x.Y.z`）：向后兼容的新功能
 - MAJOR（`X.y.z`）：破坏性变更
 
-当前已有 tag 到 `v2.10.1`，本次若为兼容修复，建议 `2.10.2`。
+兼容性修复通常递增 PATCH 版本；以 `pyproject.toml` 中的当前版本为基准。
