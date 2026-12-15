@@ -23,12 +23,13 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     env:
       # The explicit sync installs --all-extras; keep uv run from re-syncing
       # without those extras.
       UV_NO_SYNC: "1"
       UV_LOCKED: "1"
+      UV_PYTHON: ${{ matrix.python-version }}
     strategy:
       fail-fast: false
       matrix:
@@ -100,9 +101,10 @@ jobs:
           fail_ci_if_error: false
 
   dependency-compatibility:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     env:
       UV_NO_SYNC: "1"
+      UV_PYTHON: ${{ matrix.python }}
     strategy:
       fail-fast: false
       matrix:
@@ -133,7 +135,7 @@ jobs:
           NUMPY_REQUIREMENT: ${{ matrix.numpy }}
           TALIB_REQUIREMENT: ${{ matrix.talib }}
         run: |
-          uv venv
+          uv venv --python "${{ matrix.python }}"
           uv pip install -e ".[all]" "$PANDAS_REQUIREMENT" "$NUMPY_REQUIREMENT" "$TALIB_REQUIREMENT" "pytest>=8,<9" "pytest-cov>=5,<6"
       - name: Run compatibility tests
         run: uv run pytest tests/ -v --tb=short

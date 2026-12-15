@@ -30,7 +30,8 @@ make ci
 `test.yml` 的 Python 3.9–3.13 及最低/最新依赖矩阵，检查工作流、锁文件、
 变更说明、Ruff、全量测试、构建、隔离安装和 CLI，并执行 Twine 严格检查。
 所有临时环境和发布包在临时目录中创建。它不执行 Git 操作、上传覆盖率或发布；
-确认后再合并到 `main`，由 GitHub 执行云端 CI 和发布。
+开发和本地检查在 `dev` 上完成。确认后通过 rebase 更新 `main`，保持线性历史，
+禁止使用 `git merge` 或创建历史备份分支；推送 `main` 后由 GitHub 执行云端 CI 和发布。
 单环境快速检查可运行 `uv run --locked --all-extras python script/local_ci.py --python 3.12`，这不代替完整矩阵。
 
 ```bash
