@@ -2273,7 +2273,7 @@ class PtradeAPI:
         return 32
 
     def get_index_stocks(self, index_code: str, date: str | None = None) -> list[str]:
-        """获取指数成份股（支持向前回溯查找）"""
+        """获取指数成份股；显式日期严格向前查找，默认日期保留调仓快照兼容行为。"""
         original_code = index_code
         index_code_norm = _normalize_code(index_code)
         if not self.data_context.index_constituents:
@@ -2291,9 +2291,9 @@ class PtradeAPI:
             # 统一日期格式为YYYYMMDD
             query_date = date.replace("-", "")
 
-        # CSI半年度调仓: 6/12月第二个周五后生效，使用当月月末快照
+        # 默认日期保留CSI半年度调仓月末代理；显式历史日期禁止读取未来快照
         month = int(query_date[4:6])
-        if month in (6, 12):
+        if date is None and month in (6, 12):
             year = int(query_date[:4])
             day = int(query_date[6:8])
             if day >= self._csi_rebalance_day(year, month):

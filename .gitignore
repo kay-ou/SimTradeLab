@@ -75,6 +75,7 @@ GEMINI.md
 .pre-commit-config.yaml
 strategies/*
 data*/
+/data
 .claude
 *.ipynb
 .codex
