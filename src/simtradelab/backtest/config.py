@@ -18,7 +18,7 @@ from typing import Literal, Optional, Union
 import pandas as pd
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from simtradelab.i18n import _DEFAULT_LOCALE
+from simtradelab.i18n import normalize_locale
 from simtradelab.ptrade.broker_profile import normalize_broker_profile
 
 
@@ -58,8 +58,9 @@ class BacktestConfig(BaseModel):
     enable_logging: bool = True
     enable_export: bool = False
 
-    # 市场选择: CN=A股, US=美股
+    # 市场选择: CN/US/DE/TW/HK
     market: str = Field(default="CN", description="市场代码")
+    taiwan_odd_lot: bool = Field(default=False, description="台股零股日线模拟；单笔1–999股")
 
     # API口径：auto/community/guosheng/dongguan/shanxi
     broker_profile: str = Field(default="auto", description="券商API口径")
@@ -70,7 +71,7 @@ class BacktestConfig(BaseModel):
     # 优化模式：跳过策略验证/数据分析/日志配置（由优化器管理）
     optimization_mode: bool = False
 
-    # 语言：None=自动（CN市场→zh，其他→系统检测），可显式指定 zh/en/de
+    # 语言：None/auto=市场默认，可显式指定 zh/en/de/zh-TW/zh-HK
     locale: Optional[str] = Field(default=None, description="语言")
 
     # 策略文件名（默认 backtest.py，实盘模拟用 live.py）
@@ -103,8 +104,12 @@ class BacktestConfig(BaseModel):
             raise ValueError("start_date必须早于end_date")
         if self.market != 'CN' and self.frequency == '1m':
             raise ValueError("%s minute backtests are not supported: market sessions, time zones and early closes are not validated" % self.market)
+        if self.taiwan_odd_lot and self.market != "TW":
+            raise ValueError("taiwan_odd_lot is only supported for market TW")
         if self.locale in (None, "auto"):
-            self.locale = "zh" if self.market == "CN" else _DEFAULT_LOCALE
+            self.locale = {"CN": "zh", "US": "en", "DE": "de", "TW": "zh-TW", "HK": "zh-HK"}[self.market]
+        else:
+            self.locale = normalize_locale(self.locale)
         self.broker_profile = normalize_broker_profile(self.broker_profile)
         return self
 

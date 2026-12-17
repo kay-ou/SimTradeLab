@@ -56,7 +56,7 @@ def update_version_in_files(version):
     run_command("uv lock")
     print("  ✓ uv.lock")
 
-    for readme_name in ["README.md", "README.zh-CN.md", "README.de.md"]:
+    for readme_name in ["README.md", "README.zh-CN.md", "README.de.md", "README.zh-TW.md", "README.zh-HK.md"]:
         readme = Path(readme_name)
         if readme.exists():
             content = readme.read_text(encoding="utf-8")
@@ -70,7 +70,7 @@ def update_version_in_files(version):
 
 
 def commit_version_update(version):
-    run_command("git add pyproject.toml uv.lock README.md README.zh-CN.md README.de.md")
+    run_command("git add pyproject.toml uv.lock README.md README.zh-CN.md README.de.md README.zh-TW.md README.zh-HK.md")
     run_command('git commit -m "chore: bump version to {}"'.format(version))
 
 

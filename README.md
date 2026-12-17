@@ -1,6 +1,6 @@
 # 📈 SimTradeLab
 
-English | [中文](README.zh-CN.md) | [Deutsch](README.de.md)
+English | [简体中文](README.zh-CN.md) | [繁體中文（台灣）](README.zh-TW.md) | [繁體中文（香港）](README.zh-HK.md) | [Deutsch](README.de.md)
 
 **Lightweight Quantitative Backtesting Framework — Local PTrade API Simulation**
 
@@ -34,10 +34,14 @@ English | [中文](README.zh-CN.md) | [Deutsch](README.de.md)
 - 🧠 **Smart data loading** — AST analysis of strategy code, loads only required data
 - 🔧 **Lifecycle control** — 7 lifecycle phases, strict simulation of PTrade's API restrictions
 - 📊 **Full stats reporting** — returns, risk metrics (Sharpe/Sortino/Calmar), trade details, FIFO dividend tax, CSV export
-- 🔌 **Multi-market** — CN daily/minute and US daily backtests; US minute backtests are explicitly rejected
-- 🌐 **i18n** — Backtest output in Chinese, English, or German
+- 🔌 **Multi-market** — CN daily/minute and US/DE/TW/HK daily backtests; non-CN minute backtests are explicitly rejected
+- 🌐 **i18n** — Backtest output in Simplified Chinese, Traditional Chinese (Taiwan/Hong Kong), English, or German
 
 Features, regression entry points, and maintenance checks are tracked in the [feature matrix](docs/FEATURES.md).
+
+Language choices are `zh`, `en`, `de`, `zh-TW` and `zh-HK`. With `locale='auto'` or omitted, CN→`zh`, US→`en`, DE→`de`, TW→`zh-TW` and HK→`zh-HK`. An explicit locale takes precedence; OS names such as `zh_TW` and `zh_HK` are accepted. Language changes do not alter market rules or currency.
+
+DE/TW/HK backtests use local currency (EUR/TWD/HKD) without FX conversion. HK orders require a positive integer `board_lot` for each symbol in `hk/metadata/stock_metadata.parquet`; odd-lot liquidation is not simulated. TW defaults to 1,000-share lots; set `taiwan_odd_lot=True` for 1–999 shares per order in a separate daily simulation. Ordinary-share ticks and 10% price bands are applied; supply `reference_price` in daily bars for adjusted auction references. Historical fee schedules, special listing rules and intraday auctions remain outside this simulation. See [market rules and sources](docs/FEATURES.md#多市场日线回测lab-01lab-05lab-07lab-20).
 
 Performance figures are estimates from previous comparisons of selected strategies and vary with the machine and strategy. A supplementary [local benchmark](docs/PERFORMANCE.md) is also available.
 
@@ -97,7 +101,8 @@ config = BacktestConfig(
 
     # --- Capital & Market ---
     initial_capital=100000.0,          # Starting capital (must be > 0)
-    market='CN',                       # Market: 'CN' (A-shares) | 'US'
+    market='CN',                       # Market: 'CN' | 'US' | 'DE' | 'TW' | 'HK'
+    taiwan_odd_lot=False,               # TW only: daily odd-lot simulation, 1–999 shares per order
     broker_profile='auto',             # Broker API profile: 'auto' | 'guosheng' | 'dongguan' | 'shanxi'
     t_plus_1=None,                     # T+1 override: None=market default (CN=True, US=False)
     benchmark_code='',                 # Benchmark code, empty=market default
@@ -120,7 +125,7 @@ config = BacktestConfig(
     enable_export=False,               # Export trade details to CSV
 
     # --- i18n ---
-    locale='auto',                     # Log language: 'zh' | 'en' | 'de' (auto: CN market→zh, else system locale)
+    locale='auto',                     # Language: 'zh' | 'en' | 'de' | 'zh-TW' | 'zh-HK'; auto follows market
     optimization_mode=False,           # Optimization mode: skip validation/logging (managed by optimizer)
 
     # --- Entry file ---

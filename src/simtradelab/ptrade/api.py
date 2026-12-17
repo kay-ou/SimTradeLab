@@ -44,6 +44,7 @@ from .broker_profile import (
 from .config_manager import config
 from .lifecycle_config import _ALL_PHASES_FROZENSET, API_ALLOWED_PHASES_LOOKUP
 from .lifecycle_controller import PTradeLifecycleError
+from .market_profile import get_market_profile
 from .order_processor import OrderProcessor
 
 # PTrade suffix -> SimTradeData suffix mapping
@@ -323,8 +324,9 @@ class PtradeAPI:
         self.context = context
         self.stats_collector = None
         self.log = log
-        self.lot_size = 100
-        self.has_price_limit = True
+        profile = get_market_profile(context.market)
+        self.lot_size = profile.lot_size
+        self.has_price_limit = profile.has_price_limit
         self.broker_profile = normalize_broker_profile(getattr(context, "broker_profile", "auto"))
         self.context.broker_profile = self.broker_profile
         self.context.g.broker_profile = self.broker_profile
@@ -2384,21 +2386,28 @@ class PtradeAPI:
                     result[stock] = status
                     continue
 
-                if idx == 0:
+                if idx == 0 and self.context.market != "TW":
                     result[stock] = status
                     continue
 
                 current_high = stock_df["high"].values[idx]
                 current_low = stock_df["low"].values[idx]
-                prev_close = stock_df["close"].values[idx - 1]
-
-                if np.isnan(prev_close) or prev_close <= 0:  # type: ignore
-                    result[stock] = status
-                    continue
-
-                limit_ratio = self._get_price_limit_ratio(stock)
-                limit_up_price = prev_close * (1 + limit_ratio)
-                limit_down_price = prev_close * (1 - limit_ratio)
+                if self.context.market == "TW":
+                    limits = self.order_processor.get_tw_price_limits(stock_df, idx)
+                    if limits is None:
+                        result[stock] = 0
+                        continue
+                    limit_up_price, limit_down_price = limits
+                    tolerance = 1e-8
+                else:
+                    prev_close = stock_df["close"].values[idx - 1]
+                    if np.isnan(prev_close) or prev_close <= 0:  # type: ignore
+                        result[stock] = status
+                        continue
+                    limit_ratio = self._get_price_limit_ratio(stock)
+                    limit_up_price = prev_close * (1 + limit_ratio)
+                    limit_down_price = prev_close * (1 - limit_ratio)
+                    tolerance = 0.01
 
                 # 回测中不能使用当天收盘价判断涨停（会产生未来数据泄露）
                 # 只检查一字涨停（开盘=最高=最低=涨停价）
@@ -2406,16 +2415,16 @@ class PtradeAPI:
 
                 # 涨停判断：一字涨停（无法买入）
                 is_one_word_up_limit = (
-                    abs(current_open - limit_up_price) < 0.01
-                    and abs(current_high - limit_up_price) < 0.01
-                    and abs(current_low - limit_up_price) < 0.01
+                    abs(current_open - limit_up_price) < tolerance
+                    and abs(current_high - limit_up_price) < tolerance
+                    and abs(current_low - limit_up_price) < tolerance
                 )
 
                 # 跌停判断：一字跌停（无法卖出）
                 is_one_word_down_limit = (
-                    abs(current_open - limit_down_price) < 0.01
-                    and abs(current_high - limit_down_price) < 0.01
-                    and abs(current_low - limit_down_price) < 0.01
+                    abs(current_open - limit_down_price) < tolerance
+                    and abs(current_high - limit_down_price) < tolerance
+                    and abs(current_low - limit_down_price) < tolerance
                 )
 
                 if is_one_word_up_limit:  # type: ignore
@@ -2486,8 +2495,8 @@ class PtradeAPI:
         调整量以 test_cost <= available（不含手续费）为通过条件。
         """
         daily_commission = getattr(self.context, "_daily_buy_commission", 0.0)
-        available_cash = self.context.portfolio._cash + daily_commission
-        min_lot = self.lot_size
+        available_cash = self.context.portfolio._cash + (daily_commission if self.context.market == "CN" else 0.)
+        min_lot = self.order_processor.get_lot_size(security)
 
         cost = amount * price
         commission = self.order_processor.calculate_commission(amount, price, is_sell=False)
@@ -2498,6 +2507,8 @@ class PtradeAPI:
 
         while adjusted >= min_lot:
             test_cost = adjusted * price
+            if self.context.market != "CN":
+                test_cost += self.order_processor.calculate_commission(adjusted, price)
             if test_cost <= available_cash:  # Ptrade: 手续费不计入调整量检查
                 break
             adjusted -= min_lot
@@ -2512,18 +2523,18 @@ class PtradeAPI:
     def _adjust_sell_amount(self, security: str, amount: int) -> int:
         """卖出时整手约束（Ptrade行为）。amount为负数，返回调整后的负数或0。"""
         abs_amount = abs(amount)
-        min_lot = self.lot_size
+        min_lot = self.order_processor.get_lot_size(security)
         rounded = (abs_amount // min_lot) * min_lot
 
         # 剩余不足一手时卖出全部（清零股）
         current = self.context.portfolio.positions.get(security)
-        if current and current.amount > 0:
+        if self.context.market not in {"HK", "TW"} and current and current.amount > 0:
             remaining = current.amount - rounded
             if 0 < remaining < min_lot:
                 rounded = current.amount
 
         # 科创板单笔申报数量不足200股约束（非清仓时）
-        if self.lot_size == 100 and security.startswith("688") and rounded < 200:
+        if self.context.market == "CN" and self.lot_size == 100 and security.startswith("688") and rounded < 200:
             current_amount = current.amount if current else 0
             if rounded < current_amount:  # 非清仓
                 self.log.warning(t("api.star_min_200"))
@@ -2561,6 +2572,13 @@ class PtradeAPI:
         limit_price: Optional[float] = None, existing_order: Any = None,
     ) -> Optional[str]:
         """创建订单→注册blotter→执行→更新状态→收集回调。返回 order_id 或 None。"""
+        if self.context.market in {"HK", "TW"}:
+            lot_size = self.order_processor.get_lot_size(security)
+            if self.context.taiwan_odd_lot and abs(amount) > 999:
+                return None
+            amount = (1 if amount > 0 else -1) * (abs(amount) // lot_size) * lot_size
+            if amount == 0:
+                return None
         bar_volume = self.order_processor._get_current_bar_volume(security)
         if bar_volume is None:
             self.log.warning(t("order.no_price", stock=security))
@@ -2601,12 +2619,12 @@ class PtradeAPI:
         fill_amount = self.order_processor.limit_fill_amount(
             security, abs(amount), bar_volume
         )
-        if fill_amount == 0:
-            return None
         if amount < 0:
             fill_amount = self.order_processor.adjust_sell_amount_for_t1(
                 security, fill_amount
             )
+        if fill_amount == 0:
+            return None
         amount = fill_amount if amount > 0 else -fill_amount
 
         if existing_order is None:
@@ -2688,8 +2706,10 @@ class PtradeAPI:
         """
         if amount == 0:
             return None
+        if self.context.taiwan_odd_lot and abs(amount) > 999:
+            return None
         if amount > 0:
-            amount = (amount // self.lot_size) * self.lot_size
+            amount = (amount // self.order_processor.get_lot_size(security)) * self.order_processor.get_lot_size(security)
             if amount == 0:
                 return None
         price = self._get_execution_price(security, limit_price, amount)
@@ -3008,17 +3028,17 @@ class PtradeAPI:
             return None
 
         if delta > 0:
-            delta = (delta // self.lot_size) * self.lot_size
+            delta = (delta // self.order_processor.get_lot_size(security)) * self.order_processor.get_lot_size(security)
             if delta == 0:
                 return None
         else:
             sell_amount = abs(delta)
-            current_remainder = current_amount % self.lot_size
+            current_remainder = current_amount % self.order_processor.get_lot_size(security)
             removes_existing_odd_lot = (
-                current_remainder > 0 and amount % self.lot_size == 0
+                current_remainder > 0 and amount % self.order_processor.get_lot_size(security) == 0
             )
             if amount != 0 and not removes_existing_odd_lot:
-                sell_amount = (sell_amount // self.lot_size) * self.lot_size
+                sell_amount = (sell_amount // self.order_processor.get_lot_size(security)) * self.order_processor.get_lot_size(security)
                 if sell_amount == 0:
                     return None
                 delta = -sell_amount
@@ -3029,7 +3049,7 @@ class PtradeAPI:
         if delta < 0:
             sell_amount = abs(delta)
             # 科创板非清仓卖出必须≥200股
-            if self.lot_size == 100 and security.startswith("688") and sell_amount < 200 and sell_amount < current_amount:
+            if self.context.market == "CN" and self.lot_size == 100 and security.startswith("688") and sell_amount < 200 and sell_amount < current_amount:
                 self.log.warning(t("api.star_min_200"))
                 return None
         return self._submit_order(security, delta, price, limit_price=limit_price)
@@ -3053,15 +3073,18 @@ class PtradeAPI:
         if price is None:
             return None
 
-        min_lot = self.lot_size
+        min_lot = self.order_processor.get_lot_size(security)
 
         if is_buy:
             target_amount = int(value / price / min_lot) * min_lot
+            if self.context.taiwan_odd_lot and target_amount > 999:
+                return None
             if target_amount < min_lot:
                 self.log.warning(
                     t(
                         "api.order_value_insufficient",
                         stock=security,
+                        currency=get_market_profile(self.context.market).currency,
                         min_lot=min_lot,
                         value="{:.2f}".format(value),
                         price="{:.2f}".format(price),
@@ -3070,7 +3093,7 @@ class PtradeAPI:
                 )
                 return None
             # 科创板买入最小申报数量 200 股
-            if self.lot_size == 100 and security.startswith("688") and target_amount < 200:
+            if self.context.market == "CN" and self.lot_size == 100 and security.startswith("688") and target_amount < 200:
                 self.log.warning(t("api.star_min_200"))
                 return None
             amount = self._adjust_buy_amount(security, target_amount, price)
@@ -3080,6 +3103,8 @@ class PtradeAPI:
         else:
             sell_value = abs(value)
             target_amount = int(sell_value / price / min_lot) * min_lot
+            if self.context.taiwan_odd_lot and target_amount > 999:
+                return None
 
             if security not in self.context.portfolio.positions:
                 self.log.warning(t("api.sell_no_position", stock=security))
@@ -3093,6 +3118,7 @@ class PtradeAPI:
                     t(
                         "api.sell_value_insufficient",
                         stock=security,
+                        currency=get_market_profile(self.context.market).currency,
                         min_lot=min_lot,
                         value="{:.2f}".format(sell_value),
                         price="{:.2f}".format(price),
@@ -3126,7 +3152,7 @@ class PtradeAPI:
             self.log.warning(t("api.order_no_price", stock=security))
             return None
 
-        min_lot = self.lot_size
+        min_lot = self.order_processor.get_lot_size(security)
         target_amount = 0 if value <= 0 else int(value / execution_price / min_lot) * min_lot
 
         delta = target_amount - current_amount

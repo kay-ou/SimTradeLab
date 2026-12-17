@@ -23,6 +23,8 @@ def test_feature_inventory_ids_and_links_are_valid():
         assert len(row.split(" | ")) == 5, feature
         assert "::test_" in row or "手动：" in row or "待补充" in row, feature
     for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
+        if target.startswith("https://"):
+            continue
         assert (INVENTORY.parent / target.split("#", 1)[0]).exists(), target
     assert "docs/FEATURES.md" in (ROOT / "README.md").read_text(encoding="utf-8")
     assert "docs/FEATURES.md" in (ROOT / "README.zh-CN.md").read_text(encoding="utf-8")

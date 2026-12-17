@@ -35,7 +35,7 @@ PTrade API 的支持等级继续由[支持矩阵](PTrade_Backtest_API_Support_Ma
 | LAB-15 | 批量回测 | 同一策略多个区间，复用 runner 和汇总结果 | [batch.py](../src/simtradelab/backtest/batch.py) | 待补充整体行为测试 | 独立批量入口的行为证据不完整 |
 | LAB-16 | 独立 CSV 导出 | 导出每日资产、盈亏、买卖金额及历史持仓；日期文件名与 UTF-8 BOM；返回输出路径 | [export.py](../src/simtradelab/backtest/export.py) | 待补充整体行为测试 | 与 PTrade 交易明细导出是不同入口；空交易日输入未验证 |
 | LAB-17 | 策略校验与依赖分析 | 策略生命周期/API 静态校验；Python 3.5 与 f-string 检查/修正；AST 推断行情及财务数据需求 | [strategy_validator.py](../src/simtradelab/ptrade/strategy_validator.py)、[strategy_data_analyzer.py](../src/simtradelab/ptrade/strategy_data_analyzer.py) | `tests/test_strategy_data_analyzer.py::TestPriceDataDetection::test_get_history_triggers_price`；`tests/test_strategy_data_analyzer.py::TestErrorHandling::test_invalid_syntax` | 部分证据：已有依赖分析测试；自动修正写回与完整策略验证链仍缺少整体行为证据；静态分析不能覆盖所有动态调用 |
-| LAB-18 | 国际化 | 中文/英文/德文翻译资源；线程独立语言；默认语言检测与缺失键回退 | [i18n.py](../src/simtradelab/i18n.py) | 待补充专门行为测试 | 不把其它测试中出现翻译输出当作语言切换、回退或线程隔离的证据 |
+| LAB-18 | 国际化 | 简体中文、英文、德文、台湾/香港繁体翻译资源；系统语言保留地区；市场默认语言与显式覆盖；线程隔离和缺失键回退 | [i18n.py](../src/simtradelab/i18n.py)、[config.py](../src/simtradelab/backtest/config.py) | `tests/unit/test_i18n.py::test_regional_resources_cover_all_keys_and_preserve_format_fields`；`tests/unit/test_i18n.py::test_tw_and_hk_use_distinct_financial_terms`；`tests/unit/test_i18n.py::test_backtest_auto_locale_follows_market_and_explicit_choice_wins`；`tests/unit/test_i18n.py::test_locale_selection_is_isolated_between_threads`；`tests/unit/test_i18n.py::test_unknown_locale_and_missing_key_keep_existing_fallback` | 支持 zh/en/de/zh-TW/zh-HK；不宣称未接入翻译函数的第三方或策略消息已本地化 |
 | LAB-19 | 复权、分红与持仓批次 | 前后复权缓存；日切前处理除权除息；持仓 FIFO 批次和分红税 | [adj_cache.py](../src/simtradelab/ptrade/adj_cache.py)、[strategy_engine.py](../src/simtradelab/ptrade/strategy_engine.py)、[object.py](../src/simtradelab/ptrade/object.py) | `tests/unit/test_trade_flow_regressions.py::test_partial_sell_deducts_fifo_lots_and_dividends`；`tests/unit/test_data_server.py::test_supplementing_adjustment_data_initializes_all_caches` | 部分证据：批次扣减与缓存绑定已测，不能据此证明全部公司行为的端到端正确性 |
 | LAB-20 | 配置传递 | 手续费、滑点、成交比例和市场税费进入实际成交；缓存与多进程参数集中管理 | [config_manager.py](../src/simtradelab/ptrade/config_manager.py)、[performance_config.py](../src/simtradelab/utils/performance_config.py) | `tests/unit/test_trading_config_propagation.py::test_set_commission_controls_cash_cost_basis_and_trade_commission`；`tests/unit/test_trading_config_propagation.py::test_volume_ratio_and_limit_mode_control_the_actual_fill` | 各交易字段的等级沿用该测试文件中的契约；commission_type 尚未被分类型费率消费；缓存/性能字段的实际传递证据不完整 |
 | LAB-21 | pandas 日期兼容 | 混合日期字符串解析；保留缺失值；无效日期按 errors 参数处理 | [pandas_compat.py](../src/simtradelab/utils/pandas_compat.py) | `tests/unit/test_pandas_compat.py::test_mixed_date_strings_keep_dates_and_missing_values`；`tests/unit/test_pandas_compat.py::test_invalid_date_raises_by_default` | 日期解析测试不代表全部 pandas 版本行为；版本组合仍由依赖 CI 验证 |
@@ -46,15 +46,36 @@ PTrade API 的支持等级继续由[支持矩阵](PTrade_Backtest_API_Support_Ma
 支持 CN、US、DE、TW、HK。新增市场仅支持日线，分钟线明确拒绝。
 各市场独立使用 cn/us/de/tw/hk 数据目录；新增市场缺失时不回退到其它市场或旧扁平数据。
 金额使用市场本币（CNY/USD/EUR/TWD/HKD），不执行汇率转换。
+报告包含 `market`、`currency`、`timezone`；日志、金额图表和独立 CSV 明确标示币种。时区字段是市场说明，日线日期不转换为 UTC。
+回测 `locale=None/'auto'` 按市场选择 CN→zh、US→en、DE→de、TW→zh-TW、HK→zh-HK；显式语言优先，也可跨市场选择。系统环境中的 zh_TW/zh_HK 与 zh-Hant-TW/zh-Hant-HK 保留繁体地区，不折叠为简体 zh。
 DE/TW/HK 默认基准分别为 Yahoo 的 ^GDAXI、^TWII、^HSI；交易日来自数据包的交易日历。
-港股印花税按买卖双向计算，其它市场保留现有卖出侧税费逻辑。
-费用使用固定模拟费率，不提供历史费率、最低税额和交易所征费的精确复现。
-台股使用 1000 股整手；港股使用 1 股模拟单位，尚未建模交易所规定的个股每手股数。
-台股 tick 舍入、零股交易和特殊涨跌停规则尚未验证；不将这些默认值视为券商实盘兼容保证。
+港股普通股票印花税按买卖双向计算，向上取整至港元；交易费 0.00565%、SFC 征费 0.0027%、AFRC 征费 0.00015% 分项四舍五入至分。
+DE/HK 模拟佣金四舍五入至分，TW 模拟佣金四舍五入至元，TW 卖出税向下取整至元；最低佣金仍使用市场默认值，可由 `set_commission` 覆盖。
+费用使用固定费率，不提供历史税率、证券税费豁免、券商清算费及投资者税务身份的精确复现。
+港股从 `hk/metadata/stock_metadata.parquet` 读取 `symbol` 和正整数 `board_lot`，以个股每手股数约束所有下单入口、资金调整和成交量上限；缺失或无效值明确报错。普通整手市场不模拟零股清仓，剩余零股保留。
+台股默认 1000 股整手；`BacktestConfig(taiwan_odd_lot=True)` 为独立零股日线模拟，单笔 1–999 股，原始申报超限即拒绝，不因资金或持仓调整变为有效申报。该开关仅允许 TW，不混用两个市场的成交量模型。
+台股普通股票使用 TWSE 报价档位，滑点后买价向上、卖价向下取整；非合法档位的限价报错。10% 涨跌停价格向区间内取整，一字涨停禁止买入、一字跌停禁止卖出；普通滑点成交价限定在涨跌停范围内。
+日线可提供 `reference_price` 作为当天开盘竞价参考价，用于除权除息后的涨跌停计算；当天值未填写时使用前一个行情交易日收盘价。首次行情无参考价时不能确定涨跌停范围。
+HK 和普通 TW 模拟启用 T+1 后，可卖数量仍向下取整到整手；不足一手不成交，也不产生零数量订单。CN 的零股卖出和显式 TW 零股模式保留原有可卖数量行为。
+新上市免涨跌停期、转板、ETF 等特殊报价规则及零股独立竞价行情尚未建模；不将普通股票模拟视为券商实盘兼容保证。
+DE/TW/HK 现金分红按输入的税前金额到账，不套用 CN 的 20% 预扣；不模拟投资者个别预扣税或实际支付日期。
 证据：`tests/unit/test_regional_markets.py::test_daily_market_loads_local_stock_and_benchmark`、
 `tests/unit/test_regional_markets.py::test_missing_local_market_does_not_read_flat_or_foreign_data`、
 `tests/unit/test_regional_markets.py::test_market_fee_defaults_cover_hong_kong_buy_tax`、
 `tests/unit/test_regional_markets.py::test_market_switch_discards_previous_market_cache`。
+新增撮合与金额证据：`tests/unit/test_regional_markets.py::test_hk_board_lot_controls_all_order_entry_points`、
+`tests/unit/test_regional_markets.py::test_hk_volume_cap_and_partial_sell_use_symbol_board_lot`、
+`tests/unit/test_regional_markets.py::test_tw_tick_rounded_limits_block_unfillable_orders`、
+`tests/unit/test_regional_markets.py::test_tw_market_slippage_uses_valid_tick_and_limit`、
+`tests/unit/test_regional_markets.py::test_tw_odd_lot_mode_is_explicit_and_limits_each_order`、
+`tests/unit/test_regional_markets.py::test_regional_daily_round_trip_matches_fixed_cash_baseline`、
+`tests/unit/test_regional_markets.py::test_regional_dividends_do_not_inherit_cn_withholding`。
+固定金额回归使用合成 Parquet 数据与完整 runner，不代替真实行情或真实交易平台核验。
+
+规则来源（2026-12-17 核对）：[TWSE Operating Rules](https://twse-regulation.twse.com.tw/ENG/EN/law/DAT0201.aspx?FLCODE=FL007304) 第 60–63、67 条；
+[TWSE Odd-lot Regulations](https://twse-regulation.twse.com.tw/ENG/EN/law/DAT0201.aspx?FLCODE=FL007115) 第 2、3、7、8 条；
+[HKEX 交易机制](https://www.hkex.com.hk/Services/Trading/Securities/Overview/Trading-Mechanism?sc_lang=en) 与
+[HKEX 交易费用](https://www.hkex.com.hk/Services/Rules-and-Forms-and-Fees/Fees/Securities-(Hong-Kong)/Trading/Transaction?sc_lang=en)。
 
 ## 源码模块归属
 
@@ -167,10 +188,11 @@ PTrade API 方法的完整入口清单继续由 `tests/ptrade_api_test_inventory
 | `enable_logging` | LAB-02 |
 | `enable_export` | LAB-09 |
 | `market` | LAB-01 |
+| `taiwan_odd_lot` | LAB-07 |
 | `broker_profile` | LAB-08 |
 | `t_plus_1` | LAB-07 |
 | `optimization_mode` | LAB-10 |
-| `locale` | LAB-02 |
+| `locale` | LAB-18 |
 | `strategy_file` | LAB-02 |
 | `BatchConfig.strategy_name` | LAB-15 |
 | `BatchConfig.date_ranges` | LAB-15 |

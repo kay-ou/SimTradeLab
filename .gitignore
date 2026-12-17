@@ -61,6 +61,7 @@ temp_*.py
 reports/
 !reports/.gitkeep
 .simtradelab-strategy-regression*
+/.simtradelab-private/
 
 # Logs
 *.log

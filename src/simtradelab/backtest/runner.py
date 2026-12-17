@@ -339,7 +339,8 @@ class BacktestRunner:
         portfolio = Portfolio(config.initial_capital)
         t_plus_1 = config.t_plus_1 if config.t_plus_1 is not None else self._profile.t_plus_1
         context = Context(portfolio=portfolio, current_dt=start_date,
-                          frequency=config.frequency, t_plus_1=t_plus_1, broker_profile=config.broker_profile)
+                          frequency=config.frequency, t_plus_1=t_plus_1, broker_profile=config.broker_profile,
+                          market=self._profile.code, taiwan_odd_lot=getattr(config, "taiwan_odd_lot", False))
 
         # 设置portfolio的context引用
         portfolio._context = context
@@ -478,6 +479,7 @@ class BacktestRunner:
             actual_benchmark_df,
             benchmark_code=benchmark_code
         )
+        report.update(market=self._profile.code, currency=self._profile.currency, timezone=self._profile.timezone)
 
         # 获取总耗时（仅回测执行时间，不包括数据加载）
         time_str = get_current_elapsed_time(self, '_execute_backtest')
@@ -495,7 +497,7 @@ class BacktestRunner:
             chart_benchmark_data = {benchmark_code: actual_benchmark_df}
             generate_backtest_charts(
                 stats, config.start_date, config.end_date,
-                chart_benchmark_data, self._chart_filename, benchmark_code)
+                chart_benchmark_data, self._chart_filename, benchmark_code, currency=self._profile.currency)
             print(t("bt.chart_saved", path=self._chart_filename))
 
         if config.enable_logging:

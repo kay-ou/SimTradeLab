@@ -1,6 +1,6 @@
 # 📈 SimTradeLab
 
-[English](README.md) | [中文](README.zh-CN.md) | Deutsch
+[English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文（台灣）](README.zh-TW.md) | [繁體中文（香港）](README.zh-HK.md) | Deutsch
 
 **Leichtgewichtiges quantitatives Backtesting-Framework — Lokale PTrade-API-Simulation**
 
@@ -34,10 +34,14 @@
 - 🧠 **Intelligentes Datenladen** — AST-Analyse des Strategiecodes, lädt nur benötigte Daten
 - 🔧 **Lebenszyklussteuerung** — 7 Lebenszyklusphasen, strikte Simulation der PTrade-API-Beschränkungen
 - 📊 **Vollständige Statistikberichte** — Renditen, Risikokennzahlen (Sharpe/Sortino/Calmar), Handelsdetails, FIFO-Dividendensteuer, CSV-Export
-- 🔌 **Multi-Markt** — CN täglich/Minute und US täglich; US-Minutenbacktests werden ausdrücklich abgelehnt
-- 🌐 **i18n** — Backtest-Ausgabe auf Chinesisch, Englisch oder Deutsch
+- 🔌 **Multi-Markt** — CN täglich/Minute und US/DE/TW/HK täglich; Minutenbacktests außerhalb von CN werden ausdrücklich abgelehnt
+- 🌐 **i18n** — Backtest-Ausgabe auf vereinfachtem Chinesisch, traditionellem Chinesisch (Taiwan/Hongkong), Englisch oder Deutsch
 
 Funktionen, Regressionseinstiege und Wartungsprüfungen stehen in der [Funktionsmatrix](docs/FEATURES.md).
+
+Sprachen: `zh`, `en`, `de`, `zh-TW` und `zh-HK`. Ohne `locale` oder mit `'auto'` gilt CN→`zh`, US→`en`, DE→`de`, TW→`zh-TW`, HK→`zh-HK`. Eine explizite Sprache hat Vorrang; Systemnamen wie `zh_TW` und `zh_HK` werden akzeptiert. Die Sprache ändert weder Marktregeln noch Währung.
+
+DE/TW/HK verwenden EUR/TWD/HKD ohne Währungsumrechnung. HK benötigt je Symbol eine positive ganze `board_lot` in `hk/metadata/stock_metadata.parquet`; Restbestände unter einer Börseneinheit werden nicht liquidiert. TW verwendet standardmäßig 1.000 Aktien; `taiwan_odd_lot=True` aktiviert eine getrennte tägliche Simulation mit 1–999 Aktien pro Auftrag. Für Stammaktien gelten Kursabstufungen und 10%-Kursgrenzen; angepasste Auktionsreferenzen können als `reference_price` in Tagesbalken bereitgestellt werden. Historische Gebühren, besondere Börseneinführungsregeln und Intraday-Auktionen sind nicht modelliert. Siehe [Marktregeln und Quellen](docs/FEATURES.md#多市场日线回测lab-01lab-05lab-07lab-20).
 
 Die Leistungszahlen sind Schätzungen aus früheren Vergleichen ausgewählter Strategien und hängen von Rechner und Strategie ab. Ein ergänzender [lokaler Benchmark](docs/PERFORMANCE.md) ist ebenfalls verfügbar.
 
@@ -97,7 +101,8 @@ config = BacktestConfig(
 
     # --- Kapital & Markt ---
     initial_capital=100000.0,          # Startkapital (muss > 0 sein)
-    market='CN',                       # Markt: 'CN' (A-Aktien) | 'US'
+    market='CN',                       # Markt: 'CN' | 'US' | 'DE' | 'TW' | 'HK'
+    taiwan_odd_lot=False,               # Nur TW: tägliche Odd-Lot-Simulation, 1–999 Aktien je Auftrag
     broker_profile='auto',             # Broker-API-Profil: 'auto' | 'guosheng' | 'dongguan' | 'shanxi'
     t_plus_1=None,                     # T+1-Override: None=Marktstandard (CN=True, US=False)
     benchmark_code='',                 # Benchmark-Code, leer=Marktstandard
@@ -120,7 +125,7 @@ config = BacktestConfig(
     enable_export=False,               # Handelsdetails als CSV exportieren
 
     # --- i18n ---
-    locale='auto',                     # Log-Sprache: 'zh' | 'en' | 'de' (auto: CN-Markt→zh, sonst Systemsprache)
+    locale='auto',                     # Sprache: 'zh' | 'en' | 'de' | 'zh-TW' | 'zh-HK'; auto folgt dem Markt
     optimization_mode=False,           # Optimierungsmodus (vom Optimierer gesteuert)
 
     # --- Einstiegsdatei ---

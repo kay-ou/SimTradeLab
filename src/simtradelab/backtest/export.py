@@ -37,8 +37,9 @@ def export_to_csv(report: dict, output_dir: str) -> dict[str, str]:
     end_str = _fmt_date(trade_dates[-1])
     suffix = f"{start_str}_{end_str}"
 
-    daily_path = _export_daily_stats(stats, output_dir, suffix)
-    positions_path = _export_positions(stats, output_dir, suffix)
+    market, currency = report.get("market"), report.get("currency")
+    daily_path = _export_daily_stats(stats, output_dir, suffix, market, currency)
+    positions_path = _export_positions(stats, output_dir, suffix, market, currency)
 
     print(t("export.done"))
     print(t("export.daily", path=daily_path))
@@ -53,7 +54,7 @@ def _fmt_date(d) -> str:
     return str(d)[:10].replace('-', '')
 
 
-def _export_daily_stats(stats: BacktestStats, output_dir: str, suffix: str) -> str:
+def _export_daily_stats(stats: BacktestStats, output_dir: str, suffix: str, market=None, currency=None) -> str:
     n = len(stats.trade_dates)
     dates = [_fmt_date(d) for d in stats.trade_dates]
 
@@ -70,12 +71,14 @@ def _export_daily_stats(stats: BacktestStats, output_dir: str, suffix: str) -> s
         'sell_amount': _pad(stats.daily_sell_amount),
         'positions_value': _pad(stats.daily_positions_value),
     })
+    if market is not None and currency is not None:
+        df["market"], df["currency"] = market, currency
     path = os.path.join(output_dir, f"daily_stats_{suffix}.csv")
     df.to_csv(path, index=False, encoding='utf-8-sig')
     return path
 
 
-def _export_positions(stats: BacktestStats, output_dir: str, suffix: str) -> str:
+def _export_positions(stats: BacktestStats, output_dir: str, suffix: str, market=None, currency=None) -> str:
     rows = []
     for date, snapshot in zip(stats.trade_dates, stats.daily_positions_snapshot):
         date_str = _fmt_date(date)
@@ -89,6 +92,8 @@ def _export_positions(stats: BacktestStats, output_dir: str, suffix: str) -> str
                 'cost_basis': pos[4],
             })
     df = pd.DataFrame(rows, columns=['date', 'stock_code', 'name', 'amount', 'market_value', 'cost_basis'])
+    if market is not None and currency is not None:
+        df["market"], df["currency"] = market, currency
     path = os.path.join(output_dir, f"positions_history_{suffix}.csv")
     df.to_csv(path, index=False, encoding='utf-8-sig')
     return path

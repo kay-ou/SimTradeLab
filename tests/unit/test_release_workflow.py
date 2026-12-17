@@ -1,6 +1,7 @@
 """Prevent release mutations from bypassing the tested Python matrix."""
 
 import ast
+import importlib.util
 import re
 import textwrap
 from pathlib import Path
@@ -63,3 +64,17 @@ def test_release_note_validation_rejects_missing_or_empty_sections(tmp_path, mon
         exec(textwrap.dedent(script), namespace)
         assert 'Current fix.' in namespace['match'][1]
         assert 'Old fix.' not in namespace['match'][1]
+
+
+def test_version_update_includes_regional_chinese_readmes(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location("release_script", ROOT / "script/release.py")
+    release = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(release)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(release, "run_command", lambda command: None if command == "uv lock" else pytest.fail(command))
+    Path("pyproject.toml").write_text('[project]\nname = "simtradelab"\nversion = "2.13.11"\n')
+    readmes = ("README.md", "README.zh-CN.md", "README.de.md", "README.zh-TW.md", "README.zh-HK.md")
+    for name in readmes:
+        Path(name).write_text('[![Version](https://img.shields.io/badge/Version-2.13.11-orange.svg)](#)\n')
+    release.update_version_in_files("2.13.12")
+    assert all("Version-2.13.12-orange.svg" in Path(name).read_text() for name in readmes)

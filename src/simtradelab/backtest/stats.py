@@ -381,7 +381,7 @@ def _plot_nav_curve(
     """
     # 策略净值曲线
     strategy_nav = portfolio_values / (initial_value if initial_value is not None else portfolio_values[0])
-    ax.plot(dates, strategy_nav, linewidth=2, label='策略净值', color='#1f77b4')
+    ax.plot(dates, strategy_nav, linewidth=2, label=t("chart.strategy_nav"), color='#1f77b4')
 
     # 基准净值曲线
     benchmark_name = _get_benchmark_name(benchmark_code)
@@ -405,19 +405,19 @@ def _plot_nav_curve(
     # 标注买卖点
     buy_dates = dates[daily_buy > 0]
     buy_navs = strategy_nav[daily_buy > 0]
-    ax.scatter(buy_dates, buy_navs, marker='^', color='red', s=50, label='买入', zorder=5)
+    ax.scatter(buy_dates, buy_navs, marker='^', color='red', s=50, label=t("chart.buy"), zorder=5)
 
     sell_dates = dates[daily_sell > 0]
     sell_navs = strategy_nav[daily_sell > 0]
-    ax.scatter(sell_dates, sell_navs, marker='v', color='green', s=50, label='卖出', zorder=5)
+    ax.scatter(sell_dates, sell_navs, marker='v', color='green', s=50, label=t("chart.sell"), zorder=5)
 
-    ax.set_title('策略净值 vs 基准', fontsize=14, fontweight='bold')
-    ax.set_ylabel('净值', fontsize=12)
+    ax.set_title(t("chart.nav_title"), fontsize=14, fontweight='bold')
+    ax.set_ylabel(t("chart.nav_axis"), fontsize=12)
     ax.legend(loc='best', fontsize=10)
     ax.grid(True, alpha=0.3)
 
 
-def _plot_daily_pnl(ax, dates, daily_pnl):
+def _plot_daily_pnl(ax, dates, daily_pnl, currency="CNY"):
     """绘制每日盈亏子图
 
     Args:
@@ -428,12 +428,12 @@ def _plot_daily_pnl(ax, dates, daily_pnl):
     ax.fill_between(dates, daily_pnl, 0, where=daily_pnl >= 0, color='red', alpha=0.7)
     ax.fill_between(dates, daily_pnl, 0, where=daily_pnl < 0, color='green', alpha=0.7)
     ax.axhline(y=0, color='black', linestyle='-', linewidth=0.5)
-    ax.set_title('每日盈亏', fontsize=14, fontweight='bold')
-    ax.set_ylabel('盈亏（元）', fontsize=12)
+    ax.set_title(t("chart.pnl_title"), fontsize=14, fontweight='bold')
+    ax.set_ylabel(t("chart.pnl_axis", currency=currency), fontsize=12)
     ax.grid(True, alpha=0.3, axis='y')
 
 
-def _plot_trade_amounts(ax, dates, daily_buy, daily_sell):
+def _plot_trade_amounts(ax, dates, daily_buy, daily_sell, currency="CNY"):
     """绘制交易金额子图
 
     Args:
@@ -442,16 +442,16 @@ def _plot_trade_amounts(ax, dates, daily_buy, daily_sell):
         daily_buy: 每日买入金额
         daily_sell: 每日卖出金额
     """
-    ax.fill_between(dates, daily_buy, 0, color='red', alpha=0.7, label='买入金额')
-    ax.fill_between(dates, -daily_sell, 0, color='green', alpha=0.7, label='卖出金额')
+    ax.fill_between(dates, daily_buy, 0, color='red', alpha=0.7, label=t("chart.buy_amount"))
+    ax.fill_between(dates, -daily_sell, 0, color='green', alpha=0.7, label=t("chart.sell_amount"))
     ax.axhline(y=0, color='black', linestyle='-', linewidth=0.5)
-    ax.set_title('每日买卖金额', fontsize=14, fontweight='bold')
-    ax.set_ylabel('金额（元）', fontsize=12)
+    ax.set_title(t("chart.trades_title"), fontsize=14, fontweight='bold')
+    ax.set_ylabel(t("chart.amount_axis", currency=currency), fontsize=12)
     ax.legend(loc='best', fontsize=10)
     ax.grid(True, alpha=0.3, axis='y')
 
 
-def _plot_positions_value(ax, dates, daily_positions_val):
+def _plot_positions_value(ax, dates, daily_positions_val, currency="CNY"):
     """绘制持仓市值子图
 
     Args:
@@ -460,16 +460,16 @@ def _plot_positions_value(ax, dates, daily_positions_val):
         daily_positions_val: 每日持仓市值数组
     """
     ax.fill_between(dates, daily_positions_val, alpha=0.3, color='#9467bd')
-    ax.plot(dates, daily_positions_val, linewidth=2, color='#9467bd', label='持仓市值')
-    ax.set_title('每日持仓市值', fontsize=14, fontweight='bold')
-    ax.set_xlabel('日期', fontsize=12)
-    ax.set_ylabel('市值（元）', fontsize=12)
+    ax.plot(dates, daily_positions_val, linewidth=2, color='#9467bd', label=t("chart.positions_value"))
+    ax.set_title(t("chart.positions_title"), fontsize=14, fontweight='bold')
+    ax.set_xlabel(t("chart.date_axis"), fontsize=12)
+    ax.set_ylabel(t("chart.positions_axis", currency=currency), fontsize=12)
     ax.legend(loc='best', fontsize=10)
     ax.grid(True, alpha=0.3)
 
 
 @timer(name="perf.name.chart")
-def generate_backtest_charts(backtest_stats: BacktestStats, start_date, end_date, benchmark_data, chart_filename, benchmark_code='000300.SS'):
+def generate_backtest_charts(backtest_stats: BacktestStats, start_date, end_date, benchmark_data, chart_filename, benchmark_code='000300.SS', currency='CNY'):
     """生成回测图表
 
     Args:
@@ -510,9 +510,9 @@ def generate_backtest_charts(backtest_stats: BacktestStats, start_date, end_date
         benchmark_code,
         initial_value=initial_value,
     )
-    _plot_daily_pnl(axes[1], dates, daily_pnl)
-    _plot_trade_amounts(axes[2], dates, daily_buy, daily_sell)
-    _plot_positions_value(axes[3], dates, daily_positions_val)
+    _plot_daily_pnl(axes[1], dates, daily_pnl, currency)
+    _plot_trade_amounts(axes[2], dates, daily_buy, daily_sell, currency)
+    _plot_positions_value(axes[3], dates, daily_positions_val, currency)
 
     # 根据回测时长自动选择x轴刻度
     total_days = (dates[-1] - dates[0]).days if len(dates) > 1 else 0
@@ -564,6 +564,8 @@ def print_backtest_report(report, log, start_date, end_date, time_str, positions
     log.info("=" * 70)
 
     # 核心指标
+    if "market" in report:
+        log.info(t("report.market", market=report["market"], currency=report["currency"]))
     log.info("")
     log.info(t("report.returns",
                total="{:+.2f}".format(report['total_return'] * 100),
@@ -575,7 +577,8 @@ def print_backtest_report(report, log, start_date, end_date, time_str, positions
                start_wan="{:.0f}".format(report['initial_value'] / 10000),
                end_wan="{:.1f}".format(report['final_value'] / 10000),
                start_val="{:,.0f}".format(report['initial_value']),
-               end_val="{:,.0f}".format(report['final_value'])))
+               end_val="{:,.0f}".format(report['final_value']),
+               currency=report.get("currency", "CNY")))
     log.info(t("report.ratios2",
                sortino="{:.3f}".format(report['sortino_ratio']),
                calmar="{:.3f}".format(report['calmar_ratio'])))

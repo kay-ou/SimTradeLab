@@ -32,6 +32,7 @@ class MarketProfile:
     currency: str = "CNY"
     timezone: str = "Asia/Shanghai"
     stamp_tax_on_buy: bool = False
+    transaction_fee_rates: tuple[float, ...] = ()
 
 
 CN_PROFILE = MarketProfile(
@@ -66,7 +67,7 @@ US_PROFILE = MarketProfile(
     timezone="America/New_York",
 )
 
-# Daily-bar simulation defaults; broker-specific fees and HK board lots are not modeled.
+# Daily-bar simulation defaults; broker-specific and historical fees are not modeled.
 DE_PROFILE = MarketProfile(
     code="DE", name="Germany", t_plus_1=False, has_price_limit=False,
     lot_size=1, commission_ratio=0.001, min_commission=0.0,
@@ -85,6 +86,8 @@ HK_PROFILE = MarketProfile(
     stamp_tax_rate=0.001, transfer_fee_rate=0.0, default_benchmark="^HSI",
     default_slippage=0.001, data_dir_name="hk", currency="HKD", timezone="Asia/Hong_Kong",
     stamp_tax_on_buy=True,
+    # HKEX trading fee, SFC levy and AFRC levy; each component rounds to cents.
+    transaction_fee_rates=(0.0000565, 0.000027, 0.0000015),
 )
 _PROFILES = {p.code: p for p in (CN_PROFILE, US_PROFILE, DE_PROFILE, TW_PROFILE, HK_PROFILE)}
 

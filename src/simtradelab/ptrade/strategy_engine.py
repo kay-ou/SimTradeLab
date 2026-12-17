@@ -655,7 +655,8 @@ class StrategyExecutionEngine:
                     continue
 
                 dividend_per_share_before_tax = stock_dividends[date_str]
-                pre_tax_rate = 0.20
+                # New regional markets use gross dividends; investor-specific withholding is not modeled.
+                pre_tax_rate = 0.0 if self.context.market in {"DE", "TW", "HK"} else 0.20
                 dividend_per_share_after_tax = dividend_per_share_before_tax * (1 - pre_tax_rate)
                 total_dividend_after_tax = dividend_per_share_after_tax * original_amount
 

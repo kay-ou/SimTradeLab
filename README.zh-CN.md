@@ -1,6 +1,6 @@
 # 📈 SimTradeLab
 
-[English](README.md) | 中文 | [Deutsch](README.de.md)
+[English](README.md) | 简体中文 | [繁體中文（台灣）](README.zh-TW.md) | [繁體中文（香港）](README.zh-HK.md) | [Deutsch](README.de.md)
 
 **轻量级量化回测框架 - PTrade API本地实现**
 
@@ -34,10 +34,14 @@
 - 🧠 **智能数据加载** — AST静态分析策略代码，按需加载数据，节省内存
 - 🔧 **生命周期控制** — 7个生命周期阶段，严格模拟PTrade的API调用限制
 - 📊 **完整统计报告** — 收益、风险（夏普/索提诺/卡玛）、交易明细、FIFO分红税、CSV导出
-- 🔌 **多市场支持** — A 股日线/分钟线、美股日线；美股分钟回测当前明确拒绝
-- 🌐 **国际化** — 回测输出支持中文/英文/德文
+- 🔌 **多市场支持** — CN 日线/分钟线和 US/DE/TW/HK 日线；非 CN 分钟回测明确拒绝
+- 🌐 **国际化** — 回测输出支持简体中文、台湾／香港繁体中文、英文和德文
 
 功能、行为约束、回归入口和每次修改的检查方式见[功能与回归矩阵](docs/FEATURES.md)。
+
+语言选项为 `zh`、`en`、`de`、`zh-TW`、`zh-HK`。省略 `locale` 或设为 `'auto'` 时，CN→`zh`、US→`en`、DE→`de`、TW→`zh-TW`、HK→`zh-HK`；显式语言优先，也接受 `zh_TW`、`zh_HK` 等系统语言名。语言选择不改变市场规则或币种。
+
+DE/TW/HK 按 EUR/TWD/HKD 本币回测，不做汇率转换。港股须在 `hk/metadata/stock_metadata.parquet` 中为每个 `symbol` 提供正整数 `board_lot`，普通整手模拟不清仓零股。台股默认 1000 股整手；`taiwan_odd_lot=True` 启用单笔 1–999 股的独立日线模拟。普通股票执行报价档位和 10% 涨跌停规则，除权除息后的竞价参考价可通过日线 `reference_price` 提供。历史费率、特殊上市规则和日内竞价尚未建模，详见[市场规则与来源](docs/FEATURES.md)。
 
 性能数字来自此前部分策略对比的估计值，实际表现随机器配置和策略变化。另提供[本地基准](docs/PERFORMANCE.md)作为补充参考。
 
@@ -97,7 +101,8 @@ config = BacktestConfig(
 
     # --- 资金与市场 ---
     initial_capital=100000.0,          # 初始资金（必须 > 0）
-    market='CN',                       # 市场: 'CN'(A股) | 'US'(美股)
+    market='CN',                       # 市场: 'CN' | 'US' | 'DE' | 'TW' | 'HK'
+    taiwan_odd_lot=False,               # 仅TW：零股日线模拟，单笔1–999股
     broker_profile='auto',             # 券商API口径: 'auto' | 'guosheng' | 'dongguan' | 'shanxi'
     t_plus_1=None,                     # T+1覆盖: None=市场默认(CN=True, US=False)
     benchmark_code='',                 # 基准代码，空串=市场默认基准
@@ -120,7 +125,7 @@ config = BacktestConfig(
     enable_export=False,               # 导出交易明细CSV
 
     # --- 国际化 ---
-    locale='auto',                     # 日志语言: 'zh' | 'en' | 'de'（自动：CN市场→zh，其他→系统语言）
+    locale='auto',                     # 语言: 'zh' | 'en' | 'de' | 'zh-TW' | 'zh-HK'；自动按市场选择
     optimization_mode=False,           # 优化模式: 跳过策略校验/日志配置（由优化器管理）
 
     # --- 入口文件 ---

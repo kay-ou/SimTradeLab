@@ -61,6 +61,8 @@ class Context:
     current_dt: Optional[datetime] = None  # 当前时间
     frequency: str = '1d'  # 回测频率 '1d'日线 '1m'分钟线
     t_plus_1: bool = True  # T+1交易限制
+    market: str = "CN"
+    taiwan_odd_lot: bool = False
     broker_profile: str = "auto"  # API口径（auto/community/guosheng/dongguan/shanxi）
 
     # === 生命周期管理 ===

@@ -7,15 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.13.11] - 2026-12-17
 
+### Added
+
+- DE, TW and HK daily backtests with separate data directories, local currencies and default benchmarks.
+- Per-symbol HK board lots from stock metadata, applied to order quantities, cash adjustment and volume caps; missing or invalid board lots fail explicitly.
+- TW ordinary-share price ticks and rounded 10% price bands, including one-price limit rejection and adjusted auction references via daily `reference_price` data.
+- Explicit TW odd-lot daily simulation (`taiwan_odd_lot=True`), limited to 1–999 shares per order.
+- Taiwan and Hong Kong Traditional Chinese locales (`zh-TW`, `zh-HK`) with regional financial terminology, localized chart labels and README guides.
+
+### Fixed
+
+- TW daily bars with a missing auction reference value fall back to the previous close, retaining price-limit enforcement for sparse reference data.
+- TW odd-lot orders reject original quantities above 999 before cash or position adjustments; valid quantities can still be adjusted for available funds.
+- HK and regular TW T+1 sell caps retain board-lot constraints. A cap below one lot produces no trade or zero-quantity order, while supported odd-lot selling remains available.
+- Regional cash adjustment includes charged fees and prevents the CN commission allowance from producing negative cash in other markets.
+- HK stamp duty rounds up to whole dollars; HKEX trading fees and SFC/AFRC levies round separately to cents. Regional simulated commissions and TW transaction tax use market-specific rounding.
+- DE/TW/HK dividends no longer inherit the CN 20% withholding assumption; these markets report gross input dividends without investor-specific tax modeling.
+- Reports, monetary chart axes and standalone CSV exports identify the market currency without FX conversion.
+
 ### Changed
 
 - Document PTrade compatibility evidence against four archived broker/community versions, with pinned source hashes, signatures and usage scenarios. Local test evidence remains distinct from verification on a live PTrade platform.
 - Document API behavior test inventories, feature maintenance checks and strategy runtime boundaries.
 - Synchronize the English, Chinese and German README version badges with the package version.
+- Automatic backtest language follows the selected market; explicit locale choices take precedence. System locale detection preserves Chinese region tags, including `zh_TW` and `zh_HK`.
 
 ### Tests
 
-- All 1,777 unit and integration tests pass on Python 3.12. Ruff checks, the zero-finding Ruff baseline and release workflow syntax validation pass.
+- Add regional order, volume, tick, price-band, fee, dividend and fixed cash/holdings/benchmark regressions. Daily simulations remain separate from verification on real market data or trading platforms.
 
 ## [2.13.10] - 2026-12-15
 

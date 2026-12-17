@@ -14,6 +14,8 @@
 from __future__ import annotations
 
 import uuid
+from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_FLOOR, ROUND_HALF_UP, Decimal
+from math import isfinite
 from typing import Optional
 
 import pandas as pd
@@ -21,6 +23,7 @@ import pandas as pd
 from simtradelab.i18n import t
 
 from .config_manager import config
+from .market_profile import get_market_profile
 from .object import Order
 
 
@@ -50,6 +53,48 @@ class OrderProcessor:
         self.log = log
         self.stats_collector = stats_collector
         self.lot_size = 100
+
+    @property
+    def market(self) -> str:
+        return getattr(getattr(self, "context", None), "market", "CN")
+
+    def get_lot_size(self, stock: str) -> int:
+        if self.market == "HK":
+            metadata = self.data_context.stock_metadata
+            if metadata is None or "board_lot" not in metadata or stock not in metadata.index:
+                raise ValueError("HK trading requires stock_metadata.board_lot for " + stock)
+            value = metadata.loc[stock, "board_lot"]
+            if isinstance(value, bool) or not pd.api.types.is_number(value):
+                raise ValueError("Invalid board_lot for " + stock)
+            if not isfinite(value) or value <= 0 or value != int(value):
+                raise ValueError("Invalid board_lot for " + stock)
+            return int(value)
+        if self.market == "TW" and self.context.taiwan_odd_lot:
+            return 1
+        return self.lot_size
+
+    @staticmethod
+    def round_tw_price(price: float, rounding: str) -> float:
+        """TWSE ordinary-share tick table; Decimal avoids float boundary errors."""
+        value = Decimal(str(price))
+        tick = next((Decimal(step) for ceiling, step in (
+            (10, "0.01"), (50, "0.05"), (100, "0.1"), (500, "0.5"), (1000, "1"),
+        ) if value < ceiling), Decimal("5"))
+        return float((value / tick).to_integral_value(rounding=rounding) * tick)
+
+    def get_tw_price_limits(self, stock_df: pd.DataFrame, idx: int) -> Optional[tuple[float, float]]:
+        reference = stock_df["reference_price"].iloc[idx] if "reference_price" in stock_df else None
+        if pd.isna(reference) and idx > 0:
+            reference = stock_df["close"].iloc[idx - 1]
+        if pd.isna(reference) or reference <= 0:
+            return None
+        reference = Decimal(str(reference))
+        upper = self.round_tw_price(float(reference * Decimal("1.1")), ROUND_FLOOR)
+        lower = self.round_tw_price(float(reference * Decimal("0.9")), ROUND_CEILING)
+        # Article 63: at least one tick of movement, with a minimum price of NT$0.01.
+        upper = max(upper, self.round_tw_price(float(reference + Decimal("0.01")), ROUND_CEILING))
+        lower = max(.01, min(lower, self.round_tw_price(float(reference - Decimal("0.01")), ROUND_FLOOR)))
+        return upper, lower
 
     def _resolve_bar(self, stock: str, is_buy: bool = True) -> Optional[tuple[pd.DataFrame, int]]:
         """解析当前 bar 的 (stock_df, idx)，失败返回 None。
@@ -112,6 +157,10 @@ class OrderProcessor:
         Returns:
             执行价格，失败返回None
         """
+        if self.market == "TW" and limit_price is not None and (
+            not isfinite(limit_price) or limit_price <= 0 or self.round_tw_price(limit_price, ROUND_FLOOR) != limit_price
+        ):
+            raise ValueError("TW limit_price must be positive and on a valid tick")
         resolved = self._resolve_bar(stock, is_buy)
         if resolved is None:
             if limit_price is None:
@@ -145,6 +194,16 @@ class OrderProcessor:
             slip = 0.0
         market_slipped = market_price + slip if is_buy else market_price - slip
 
+        if self.market == "TW":
+            market_slipped = self.round_tw_price(market_slipped, ROUND_CEILING if is_buy else ROUND_FLOOR)
+            limits = self.get_tw_price_limits(stock_df, idx)
+            if limits is not None:
+                upper, lower = limits
+                one_price = stock_df["open"].iloc[idx] == stock_df["high"].iloc[idx] == stock_df["low"].iloc[idx]
+                if one_price and ((is_buy and market_price >= upper) or (not is_buy and market_price <= lower)):
+                    return None
+                market_slipped = min(upper, max(lower, market_slipped))
+
         if limit_price is None:
             return market_slipped
         return min(limit_price, market_slipped) if is_buy else max(limit_price, market_slipped)
@@ -172,7 +231,8 @@ class OrderProcessor:
             return requested_amount
 
         capacity = int(bar_volume * config.trading.volume_ratio)
-        capacity = (capacity // self.lot_size) * self.lot_size
+        lot_size = self.get_lot_size(stock)
+        capacity = (capacity // lot_size) * lot_size
         return min(requested_amount, max(capacity, 0))
 
     def adjust_sell_amount_for_t1(self, stock: str, amount: int) -> int:
@@ -183,8 +243,9 @@ class OrderProcessor:
         if position is None or position.enable_amount <= 0 or amount <= position.enable_amount:
             return amount
 
-        available = (position.enable_amount // self.lot_size) * self.lot_size
-        if available <= 0:
+        lot_size = self.get_lot_size(stock)
+        available = (position.enable_amount // lot_size) * lot_size
+        if available <= 0 and self.market not in {"HK", "TW"}:
             available = position.enable_amount
         self.log.info(t("order.t1_truncate", stock=stock, amount=amount, available=available))
         return available
@@ -236,6 +297,22 @@ class OrderProcessor:
         if is_sell or config.trading.stamp_tax_on_buy:
             commission += value * config.trading.stamp_tax_rate
 
+        if self.market in {"DE", "TW", "HK"}:
+            value_decimal = Decimal(str(amount)) * Decimal(str(price))
+            broker = max(value_decimal * Decimal(str(commission_ratio)), Decimal(str(min_commission)))
+            unit = Decimal("1") if self.market == "TW" else Decimal("0.01")
+            broker = broker.quantize(unit, rounding=ROUND_HALF_UP)
+            transfer = (value_decimal * Decimal(str(config.trading.transfer_fee_rate))).quantize(unit, rounding=ROUND_HALF_UP)
+            tax = Decimal("0")
+            if is_sell or config.trading.stamp_tax_on_buy:
+                tax = value_decimal * Decimal(str(config.trading.stamp_tax_rate))
+                tax = tax.quantize(Decimal("1"), rounding=ROUND_CEILING if self.market == "HK" else ROUND_DOWN)
+            transaction_fees = sum(
+                (value_decimal * Decimal(str(rate))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                for rate in get_market_profile(self.market).transaction_fee_rates
+            )
+            return float(broker + transfer + tax + transaction_fees)
+
         return commission
 
     def execute_buy(self, stock: str, amount: int, price: float) -> bool:
@@ -254,6 +331,9 @@ class OrderProcessor:
         total_cost = cost + commission
 
         if total_cost > self.context.portfolio._cash:
+            if self.market != "CN":
+                self.log.warning(t("order.buy_no_cash", stock=stock, cost="{:.2f}".format(total_cost), cash="{:.2f}".format(self.context.portfolio._cash)))
+                return False
             daily_commission = getattr(self.context, '_daily_buy_commission', 0.0)
             if cost > self.context.portfolio._cash + daily_commission:
                 self.log.warning(t("order.buy_no_cash", stock=stock, cost="{:.2f}".format(total_cost), cash="{:.2f}".format(self.context.portfolio._cash)))
@@ -306,12 +386,9 @@ class OrderProcessor:
                 return False
 
             if amount > position.enable_amount:
-                # 截断到可卖数量（整手）
-                available = (position.enable_amount // self.lot_size) * self.lot_size
-                if available <= 0:
-                    available = position.enable_amount  # 零股全出
-                self.log.info(t("order.t1_truncate", stock=stock, amount=amount, available=available))
-                amount = available
+                amount = self.adjust_sell_amount_for_t1(stock, amount)
+                if amount == 0:
+                    return False
 
         if position.amount < amount:
             self.log.warning(t("order.sell_insufficient", stock=stock, held=position.amount, amount=amount))
