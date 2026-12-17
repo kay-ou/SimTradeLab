@@ -7,7 +7,7 @@
 [![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![License: Commercial](https://img.shields.io/badge/License-Commercial--Available-red)](licenses/LICENSE-COMMERCIAL.md)
-[![Version](https://img.shields.io/badge/Version-2.13.10-orange.svg)](#)
+[![Version](https://img.shields.io/badge/Version-2.13.11-orange.svg)](#)
 [![PyPI](https://img.shields.io/pypi/v/simtradelab.svg)](https://pypi.org/project/simtradelab/)
 [![PyPI - Downloads](https://img.shields.io/pypi/dm/simtradelab.svg)](https://pypi.org/project/simtradelab/)
 
@@ -34,8 +34,12 @@
 - 🧠 **Intelligentes Datenladen** — AST-Analyse des Strategiecodes, lädt nur benötigte Daten
 - 🔧 **Lebenszyklussteuerung** — 7 Lebenszyklusphasen, strikte Simulation der PTrade-API-Beschränkungen
 - 📊 **Vollständige Statistikberichte** — Renditen, Risikokennzahlen (Sharpe/Sortino/Calmar), Handelsdetails, FIFO-Dividendensteuer, CSV-Export
-- 🔌 **Multi-Markt** — Integrierte CN (A-Aktien) und US-Marktprofile mit automatischer Handelsregelanpassung
+- 🔌 **Multi-Markt** — CN täglich/Minute und US täglich; US-Minutenbacktests werden ausdrücklich abgelehnt
 - 🌐 **i18n** — Backtest-Ausgabe auf Chinesisch, Englisch oder Deutsch
+
+Funktionen, Regressionseinstiege und Wartungsprüfungen stehen in der [Funktionsmatrix](docs/FEATURES.md).
+
+Die Leistungszahlen sind Schätzungen aus früheren Vergleichen ausgewählter Strategien und hängen von Rechner und Strategie ab. Ein ergänzender [lokaler Benchmark](docs/PERFORMANCE.md) ist ebenfalls verfügbar.
 
 ---
 
@@ -99,7 +103,7 @@ config = BacktestConfig(
     benchmark_code='',                 # Benchmark-Code, leer=Marktstandard
 
     # --- Frequenz ---
-    frequency='1d',                    # Balkenfrequenz: '1d' (täglich) | '1m' (Minute)
+    frequency='1d',                    # Balkenfrequenz: '1d' (täglich) | '1m' (Minute, nur CN)
 
     # --- Pfade ---
     data_path='~/.simtradelab/data',   # Marktdatenverzeichnis

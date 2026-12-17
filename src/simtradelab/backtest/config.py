@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, Union
+from typing import Literal, Optional, Union
 
 import pandas as pd
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -46,7 +46,7 @@ class BacktestConfig(BaseModel):
     use_data_server: bool = True
 
     # 回测频率配置
-    frequency: str = Field(default='1d', description="回测频率: '1d'日线, '1m'分钟线")
+    frequency: Literal['1d', '1m'] = Field(default='1d', description="回测频率: '1d'日线, '1m'分钟线（仅CN）")
 
     # 基准配置
     benchmark_code: str = Field(default='', description="基准代码，空串时使用市场默认基准")
@@ -78,6 +78,13 @@ class BacktestConfig(BaseModel):
 
     model_config = {"arbitrary_types_allowed": True}
 
+    @field_validator('market')
+    @classmethod
+    def validate_market(cls, value: str) -> str:
+        from simtradelab.ptrade.market_profile import get_market_profile
+
+        return get_market_profile(value).code
+
     @field_validator('start_date', 'end_date', mode='before')
     @classmethod
     def convert_to_timestamp(cls, v) -> pd.Timestamp:
@@ -94,6 +101,8 @@ class BacktestConfig(BaseModel):
         """
         if self.start_date >= self.end_date:  # type: ignore
             raise ValueError("start_date必须早于end_date")
+        if self.market != 'CN' and self.frequency == '1m':
+            raise ValueError("%s minute backtests are not supported: market sessions, time zones and early closes are not validated" % self.market)
         if self.locale in (None, "auto"):
             self.locale = "zh" if self.market == "CN" else _DEFAULT_LOCALE
         self.broker_profile = normalize_broker_profile(self.broker_profile)

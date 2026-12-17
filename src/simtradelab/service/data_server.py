@@ -22,6 +22,7 @@ import pandas as pd
 
 from ..i18n import t
 from ..ptrade.object import LazyDataDict
+from ..ptrade.storage import data_fingerprint, resolve_market_data_path
 from ..utils.config import config as global_config
 
 
@@ -36,33 +37,26 @@ class DataServer:
         return cls._instance
 
     def __init__(self, required_data=None, frequency='1d', data_path: str | None = None, market: str = "CN"):
-        from pathlib import Path
-
         from ..ptrade.market_profile import get_market_profile
 
         profile = get_market_profile(market)
         if not hasattr(self, "_data_contexts"):
             self._data_contexts = weakref.WeakSet()
             self.data_version = 0
-        base_path = str(Path(data_path or global_config.data_path).expanduser().resolve())
-
-        # 优先读取市场子目录；旧版扁平目录原地读取，不移动数据文件。
-        base = Path(base_path)
-        if base.name == profile.data_dir_name:
-            resolved_path = str(base)
-        else:
-            candidate = base / profile.data_dir_name
-            resolved_path = str(candidate) if candidate.exists() else str(base)
+        resolved = resolve_market_data_path(data_path or global_config.data_path, market)
+        resolved_path = str(resolved)
+        fingerprint = data_fingerprint(resolved)
 
         # 路径变更时强制重新初始化
         if DataServer._initialized:
-            if resolved_path != self.data_path or profile.code != self._market:
+            if resolved_path != self.data_path or profile.code != self._market or fingerprint != self._data_fingerprint:
                 self._clear_all_caches()
                 DataServer._initialized = False
             else:
                 print(t("data.using_cached"))
                 requested = required_data if required_data is not None else {'price', 'valuation', 'fundamentals', 'exrights'}
                 self._ensure_data_loaded(requested, frequency)
+                self._data_fingerprint = data_fingerprint(resolved)
                 return
 
         print("=" * 70)
@@ -72,6 +66,7 @@ class DataServer:
         self._market = profile.code
         self._default_benchmark = profile.default_benchmark
         self.data_path = resolved_path
+        self._data_fingerprint = fingerprint
 
         print(t("data.data_path", path=self.data_path))
 
@@ -102,6 +97,8 @@ class DataServer:
 
         # 加载数据
         self._load_data(required_data, frequency)
+        # Loading can create derived adjustment files inside the data directory.
+        self._data_fingerprint = data_fingerprint(resolved)
         self._publish_data_update()
 
         DataServer._initialized = True

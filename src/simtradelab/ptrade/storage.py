@@ -12,9 +12,42 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 
 import pandas as pd
+
+
+def resolve_market_data_path(data_path: str, market: str = "CN") -> Path:
+    """Resolve market subdirectories while preserving legacy flat datasets."""
+    from .market_profile import get_market_profile
+
+    base = Path(data_path).expanduser().resolve()
+    market_dir = get_market_profile(market).data_dir_name
+    candidate = base / market_dir
+    if base.name in {"cn", "us", "de", "tw", "hk"} and base.name != market_dir:
+        return base.parent / market_dir
+    if market.upper() in {"DE", "TW", "HK"}:
+        return base if base.name == market_dir else candidate
+    return candidate if base.name != market_dir and candidate.is_dir() else base
+
+
+def data_fingerprint(data_path: Path) -> str:
+    """Fingerprint file inventory and updates without reading all price data.
+
+    Parquet identity uses size, modification and change times; JSON manifests
+    also contribute their contents. Data must remain fixed during a backtest.
+    """
+    digest = hashlib.sha256(str(data_path).encode())
+    for path in sorted(data_path.rglob("*")):
+        if path.suffix not in {".parquet", ".json"} or not path.is_file():
+            continue
+        stat = path.stat()
+        digest.update(json.dumps((str(path.relative_to(data_path)), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)).encode())
+        if path.suffix == ".json":
+            digest.update(path.read_bytes())
+    return digest.hexdigest()
 
 
 def _ensure_datetime(series: pd.Series) -> pd.Series:

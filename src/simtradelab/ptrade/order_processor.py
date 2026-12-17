@@ -232,8 +232,8 @@ class OrderProcessor:
 
         commission = broker_fee + transfer_fee
 
-        # 印花税(仅卖出时收取)
-        if is_sell:
+        # 港股买卖双向收取；其它市场保留卖出时收取的默认行为。
+        if is_sell or config.trading.stamp_tax_on_buy:
             commission += value * config.trading.stamp_tax_rate
 
         return commission

@@ -39,6 +39,24 @@ import optuna
 from simtradelab.backtest.config import BacktestConfig
 from simtradelab.backtest.runner import BacktestRunner
 from simtradelab.i18n import t
+from simtradelab.ptrade.storage import data_fingerprint, resolve_market_data_path
+from simtradelab.ptrade.strategy_engine import StrategyExecutionError
+
+
+def _engine_fingerprint() -> str:
+    """Invalidate persisted results after package or numerical runtime changes."""
+    import platform
+
+    import pandas as pd
+
+    from simtradelab import __version__
+
+    digest = hashlib.sha256(json.dumps((__version__, platform.python_version(), np.__version__, pd.__version__, optuna.__version__)).encode())
+    package = Path(__file__).resolve().parents[1]
+    for path in sorted(package.rglob("*.py")):
+        digest.update(str(path.relative_to(package)).encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
 
 
 class _NoFileLock:
@@ -449,15 +467,21 @@ class StrategyOptimizer:
         # 使用统一的参数替换函数（使用缓存的策略代码）
         return apply_parameter_replacement(self.original_strategy_code, params, self.custom_mapping)
 
-    def run_backtest_with_params(self, params: dict[str, Any], start_date: Optional[str] = None, end_date: Optional[str] = None) -> tuple[float, dict[str, Any]]:
-        """使用给定参数运行回测（支持缓存）"""
-        # 生成缓存key
+    def _cache_environment(self) -> dict[str, str]:
+        from simtradelab.utils.paths import get_data_path
+
+        data_path = resolve_market_data_path(str(get_data_path()))
+        return {"engine": _engine_fingerprint(), "data": data_fingerprint(data_path)}
+
+    def _cache_payload(self, params: dict[str, Any], start_date: Optional[str] = None, end_date: Optional[str] = None) -> dict[str, Any]:
+        """Shared identity for result caches and resumable studies."""
         scoring_type = type(self.scoring_strategy)
         try:
             scoring_source = inspect.getsource(scoring_type)
         except (OSError, TypeError):
             scoring_source = ""
-        cache_payload = {
+        return {
+            "environment": self._cache_environment(),
             "params": params,
             "start_date": start_date or self.start_date,
             "end_date": end_date or self.end_date,
@@ -474,6 +498,10 @@ class StrategyOptimizer:
             "test_months": self.test_months,
             "step_months": self.step_months,
         }
+
+    def run_backtest_with_params(self, params: dict[str, Any], start_date: Optional[str] = None, end_date: Optional[str] = None) -> tuple[float, dict[str, Any]]:
+        """使用给定参数运行回测（支持缓存）"""
+        cache_payload = self._cache_payload(params, start_date, end_date)
         cache_key_str = json.dumps(cache_payload, sort_keys=True, default=repr)
         cache_key = hashlib.sha256(cache_key_str.encode()).hexdigest()
         cache_file = self.cache_dir / f"{cache_key}.pkl"
@@ -489,6 +517,8 @@ class StrategyOptimizer:
 
         # 执行回测
         result = self._run_backtest_impl(params, start_date, end_date)
+        if self._cache_environment() != cache_payload["environment"]:
+            return result
 
         # 保存缓存
         try:
@@ -540,7 +570,7 @@ class StrategyOptimizer:
                 report = self._runner.run(config=config)
 
             if not report:
-                return -999.0, {}
+                raise StrategyExecutionError("Backtest returned no report (failed or cancelled)")
 
             # 提取指标
             tracked_metrics = self.scoring_strategy.get_tracked_metrics()
@@ -560,9 +590,7 @@ class StrategyOptimizer:
             return score, metrics
 
         except Exception as e:
-            if self.verbose:
-                print(t("opt.bt_failed", error=e), flush=True)
-            return -999.0, {}
+            raise StrategyExecutionError(f"Backtest failed for parameters {params}: {e}") from e
 
     def _generate_time_windows(self) -> list[tuple[str, str, str, str]]:
         """生成Walk-Forward时间窗口
@@ -614,27 +642,29 @@ class StrategyOptimizer:
         except ValueError as e:
             # 参数不合法，标记为失败
             trial.set_user_attr('validation_error', str(e))
-            return -9999.0
+            raise
 
         if self.use_walk_forward:
             # Walk-Forward分析（支持中间剪枝）
             # 使用缓存的时间窗口（避免重复计算）
             windows = self._cached_time_windows
+            if not windows:
+                raise ValueError("No complete walk-forward windows fit the configured dates")
 
             train_scores = []
             test_scores = []
 
             for step, (train_start, train_end, test_start, test_end) in enumerate(windows):
                 # 训练期得分
-                train_score, _ = self.run_backtest_with_params(
-                    params, train_start, train_end
-                )
+                try:
+                    train_score, _ = self.run_backtest_with_params(params, train_start, train_end)
+                    test_score, _ = self.run_backtest_with_params(params, test_start, test_end)
+                except StrategyExecutionError as e:
+                    trial.set_user_attr('error', str(e))
+                    raise
                 train_scores.append(train_score)
 
                 # 测试期得分
-                test_score, _ = self.run_backtest_with_params(
-                    params, test_start, test_end
-                )
                 test_scores.append(test_score)
 
                 # 关键：每个窗口后report中间结果，让Pruner决定是否剪枝
@@ -666,7 +696,11 @@ class StrategyOptimizer:
 
         else:
             # 传统单一时间段优化
-            final_score, metrics = self.run_backtest_with_params(params)
+            try:
+                final_score, metrics = self.run_backtest_with_params(params)
+            except StrategyExecutionError as e:
+                trial.set_user_attr('error', str(e))
+                raise
 
             # 记录指标
             for key, value in metrics.items():
@@ -691,15 +725,17 @@ class StrategyOptimizer:
         # 使用 no-op lock：优化器单线程运行 (n_jobs=1)，同时只有一个优化任务，
         # 不存在并发访问，无需文件锁。使用 JournalFileOpenLock 会导致第二次运行
         # 时因前一次的锁对象未被 GC 而陷入 while not acquire(): sleep(0.1) 死循环。
-        from optuna.storages.journal import JournalFileBackend
+        from optuna.storages import JournalFileStorage
 
         journal_path = self.results_dir / "optuna_journal.log"
         storage = optuna.storages.JournalStorage(
-            JournalFileBackend(str(journal_path), lock_obj=_NoFileLock())  # type: ignore[arg-type]
+            JournalFileStorage(str(journal_path), lock_obj=_NoFileLock())  # type: ignore[arg-type]
         )
 
-        # 固定的 study 名称，用于断点续传
-        study_name = f"{self.strategy_path.parent.name}_optimization"
+        # Only resume trials from the same strategy, data and engine environment.
+        study_identity = json.dumps(self._cache_payload(self.parameter_space.get_parameter_choices()), sort_keys=True, default=repr)
+        study_digest = hashlib.sha256(study_identity.encode()).hexdigest()[:16]
+        study_name = f"{self.strategy_path.parent.name}_optimization_{study_digest}"
 
         # 尝试加载或创建 study
         existing_studies = optuna.get_all_study_names(storage=storage)
@@ -735,6 +771,8 @@ class StrategyOptimizer:
                 return study
         else:
             # 创建新的 study
+            self._best_score = -float('inf')
+            self._no_improvement_count = 0
             print(t("opt.new_study", name=study_name))
 
             sampler = optuna.samplers.TPESampler(
@@ -824,19 +862,20 @@ class StrategyOptimizer:
             _done[0] += 1
             print(f"__PROGRESS__:{_done[0]}/{n_trials}", flush=True)
 
-        study.optimize(
-            self.objective,
-            n_trials=remaining_trials,
-            n_jobs=1,
-            callbacks=[*callbacks, update_progress],
-            show_progress_bar=False,
-        )
-
-        # 保存结果
-        self.save_optimization_results(study)
-
-        # 清理临时策略目录
-        self._cleanup_temp_strategy()
+        try:
+            study.optimize(
+                self.objective,
+                n_trials=remaining_trials,
+                n_jobs=1,
+                callbacks=[*callbacks, update_progress],
+                show_progress_bar=False,
+                catch=(StrategyExecutionError, ValueError),
+            )
+            if not any(trial.state == optuna.trial.TrialState.COMPLETE for trial in study.trials):
+                raise StrategyExecutionError("Optimization produced no successful trials; inspect trial error attributes")
+            self.save_optimization_results(study)
+        finally:
+            self._cleanup_temp_strategy()
 
         return study
 

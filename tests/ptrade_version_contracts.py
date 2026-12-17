@@ -83,8 +83,8 @@ KNOWN_CONTRACT_LIMITS = {
     "get_history": "The signature says field='close', while parameter prose says all default fields; this conflict is retained. Python 3.5 shapes are not simulated.",
     "get_fundamentals": "Main and financial-table documents differ in positional parameters and valuation-date semantics; only explicit date/field scenarios are verified.",
     "get_positions": "Explicit long/short code queries are verified; unfiltered dictionary alias lookup is not verified.",
-    "cancel_order": "The synchronous local model has no public asynchronous resting-order lifecycle.",
-    "get_open_orders": "The synchronous local model has no public asynchronous resting-order lifecycle.",
+    "cancel_order": "Dongguan minute backtests expose cancellable resting limits; other broker/frequency combinations use synchronous fills. This does not verify the complete platform order lifecycle.",
+    "get_open_orders": "Dongguan minute backtests expose resting limits; other broker/frequency combinations use synchronous fills. This does not verify the complete platform order lifecycle.",
 }
 
 UNIMPLEMENTED_DOCUMENTED_APIS = {

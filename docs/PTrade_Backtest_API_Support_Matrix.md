@@ -47,7 +47,16 @@
 
 行情接口说明：`get_price` 的基础返回形态和复权数值已有测试，但当前交易日是否纳入结果、周/月/季/年频率的日期范围查询仍缺少权威 PTrade 基线，因此保持 partial。
 
-订单模型说明：本地回测采用同步即时成交，公开下单 API 不会产生可由策略观察或撤销的未成交订单。因此 `cancel_order` 和 `get_open_orders` 仅验证了接口、生命周期和底层订单对象兼容，不能宣称完整复现异步挂单行为。
+## 券商与频率的订单模型
+
+订单模型说明：券商与频率决定订单行为，`cancel_order` 和 `get_open_orders` 的整体等级仍为 partial，不能据此宣称完整复现真实平台的异步订单系统。
+
+| 券商与频率 | 限价单行为 | 未成交订单与撤销 |
+| --- | --- | --- |
+| `dongguan` 分钟回测（`1m`） | 限价未匹配时挂单，后续分钟在 `handle_data` 前尝试匹配 | 可通过 `get_open_orders` 观察并撤销；每日盘后取消未完成订单 |
+| 其他券商或日线回测（`1d`） | 同步即时成交模型 | 公开下单不保留可观察的未成交订单；不能用底层订单对象测试证明真实平台挂单兼容 |
+
+东莞分钟回测的端到端回归入口为 `tests/unit/test_trade_flow_regressions.py` 中的 `test_dongguan_minute_loop_fills_resting_order_before_next_handle_data` 和 `test_dongguan_minute_loop_expires_orders_before_the_next_trading_day`。LAB 的市场、频率、失败、缓存及优化维护入口见[功能与回归矩阵](FEATURES.md)。US 分钟回测当前明确拒绝，避免错误沿用 A 股时段。
 
 ## Pending：兼容性待验证
 

@@ -9,7 +9,79 @@ from simtradelab.backtest.runner import BacktestRunner
 from simtradelab.backtest.stats import generate_backtest_report
 from simtradelab.ptrade.lifecycle_controller import LifecyclePhase
 from simtradelab.ptrade.market_profile import get_market_profile
-from simtradelab.ptrade.strategy_engine import StrategyExecutionEngine
+from simtradelab.ptrade.strategy_engine import StrategyExecutionEngine, StrategyExecutionError
+
+
+@pytest.mark.parametrize("frequency", ["1d", "1m"])
+@pytest.mark.parametrize("callback", ["daily_task", "on_order_response", "on_trade_response", "after_trading_end"])
+def test_strategy_callback_failure_stops_backtest(simple_log, monkeypatch, frequency, callback):
+    dates = pd.to_datetime(["2024-01-02", "2024-01-03"])
+    stock = "600000.SH"
+    minutes = dates + pd.Timedelta(hours=9, minutes=31)
+    context, api, collector, engine, _ = _build_daily_engine(
+        simple_log, dates, [stock], frequency=frequency,
+        minute_data={stock: _price_frame(minutes)},
+    )
+    monkeypatch.setattr(engine, "_get_minute_bars", lambda day: [day + pd.Timedelta(hours=9, minutes=31)])
+
+    def fail(*_args):
+        raise RuntimeError("callback failure")
+
+    def initialize(_context):
+        if callback == "daily_task":
+            api.run_daily(context, fail)
+
+    engine.register_initialize(initialize)
+    engine.register_handle_data(lambda _context, _data: api.order(stock, 100))
+    if callback != "daily_task":
+        engine._strategy_functions[callback] = fail
+
+    assert engine.run_backtest(dates) is False
+    assert "callback failure" in engine.last_error
+    assert collector.stats.portfolio_values == []
+
+
+def test_minute_cancellation_is_checked_between_bars(simple_log, monkeypatch):
+    from threading import Event
+
+    dates = pd.to_datetime(["2024-01-02"])
+    minutes = pd.date_range("2024-01-02 09:31", periods=3, freq="min")
+    _, _, collector, engine, _ = _build_daily_engine(simple_log, dates, [], frequency="1m")
+    monkeypatch.setattr(engine, "_get_minute_bars", lambda day: minutes)
+    cancel = Event()
+    engine._cancel_event = cancel
+    calls = []
+    engine.register_initialize(lambda _context: None)
+
+    def handle_data(context, _data):
+        calls.append(context.current_dt)
+        cancel.set()
+
+    engine.register_handle_data(handle_data)
+    assert engine.run_backtest(dates) is False
+    assert calls == [minutes[0]]
+    assert collector.stats.portfolio_values == []
+
+
+def test_runner_raises_execution_failure_without_generating_report(simple_log, tmp_path, monkeypatch):
+    dates = pd.to_datetime(["2024-01-02", "2024-01-03"])
+    context, api, _, _engine, benchmark = _build_daily_engine(simple_log, dates, [])
+    strategy = tmp_path / "broken"
+    strategy.mkdir()
+    (strategy / "backtest.py").write_text(
+        "def initialize(context):\n    pass\ndef handle_data(context, data):\n    raise RuntimeError('broken strategy')\n",
+        encoding="utf-8",
+    )
+    runner = BacktestRunner()
+    monkeypatch.setattr(runner, "_load_data", lambda *args, **kwargs: benchmark)
+    monkeypatch.setattr(runner, "_initialize_context", lambda *args: (context, api))
+    monkeypatch.setattr(runner, "_generate_report", lambda *args: pytest.fail("failed backtest generated a report"))
+    config = BacktestConfig(
+        strategy_name="broken", strategies_path=str(tmp_path), start_date=dates[0], end_date=dates[-1],
+        optimization_mode=True, enable_logging=False, enable_charts=False,
+    )
+    with pytest.raises(StrategyExecutionError, match="broken strategy"):
+        runner.run(config)
 
 
 @pytest.mark.parametrize("profile", ["community", "guosheng", "dongguan", "shanxi"])

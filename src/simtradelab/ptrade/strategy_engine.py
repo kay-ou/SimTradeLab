@@ -102,6 +102,7 @@ class StrategyExecutionEngine:
         self._strategy_functions: dict[str, Callable[..., Any]] = {}
         self._strategy_name: Optional[str] = None
         self._is_running = False
+        self.last_error: Optional[str] = None
     # ==========================================
     # 策略注册接口
     # ==========================================
@@ -228,6 +229,7 @@ class StrategyExecutionEngine:
             raise StrategyExecutionError("Strategy must have a handle_data function")
 
         self._is_running = True
+        self.last_error = None
 
         try:
             self.log.info(t("engine.start", strategy=self._strategy_name))
@@ -244,6 +246,7 @@ class StrategyExecutionEngine:
             return success
 
         except Exception as e:
+            self.last_error = str(e)
             self.log.error(t("engine.failed", error=e))
             traceback.print_exc()
             return False
@@ -395,6 +398,9 @@ class StrategyExecutionEngine:
             minute_bars = self._get_minute_bars(current_date)
             daily_task_times = self._get_daily_task_time_set()
             for minute_dt in minute_bars:
+                if self._cancel_event and self._cancel_event.is_set():
+                    self.log.info(t("engine.cancelled"))
+                    return False
                 if (
                     minute_dt.hour == 13
                     and minute_dt.minute == 1
@@ -422,11 +428,16 @@ class StrategyExecutionEngine:
                     self._execute_daily_tasks_for_time(hhmm)
                     self._fire_callbacks()
 
+            if self._cancel_event and self._cancel_event.is_set():
+                self.log.info(t("engine.cancelled"))
+                return False
+
             # 3. after_trading_end（每日一次，收盘后）
             self.context.current_dt = current_date.replace(hour=15, minute=30, second=0)
             self.context.blotter.current_dt = self.context.current_dt
             data = Data(self.context.current_dt, self.context.portfolio._bt_ctx)
-            self._safe_call('after_trading_end', LifecyclePhase.AFTER_TRADING_END, data, allow_fail=True)
+            if not self._safe_call('after_trading_end', LifecyclePhase.AFTER_TRADING_END, data):
+                return False
             self.api._expire_open_orders()
 
             # 收集交易金额（从OrderProcessor累计的gross金额）
@@ -481,7 +492,7 @@ class StrategyExecutionEngine:
                 self._strategy_functions['on_order_response'](self.context, order_callbacks)
             except Exception as e:
                 self.log.error(t("engine.func_failed", func='on_order_response', error=e))
-                traceback.print_exc()
+                raise StrategyExecutionError(f"on_order_response failed: {e}") from e
 
         trade_callbacks = self.api.flush_trade_callbacks()
         if trade_callbacks and 'on_trade_response' in self._strategy_functions:
@@ -490,7 +501,7 @@ class StrategyExecutionEngine:
                 self._strategy_functions['on_trade_response'](self.context, trade_callbacks)
             except Exception as e:
                 self.log.error(t("engine.func_failed", func='on_trade_response', error=e))
-                traceback.print_exc()
+                raise StrategyExecutionError(f"on_trade_response failed: {e}") from e
 
     def _execute_daily_tasks(self) -> None:
         """执行所有 run_daily 注册的任务（日频模式：忽略time参数，全部执行）"""
@@ -499,7 +510,7 @@ class StrategyExecutionEngine:
                 func(self.context)
             except Exception as e:
                 self.log.error(t("engine.daily_task_failed", error=e))
-                self.log.error(traceback.format_exc())
+                raise StrategyExecutionError(f"run_daily failed: {e}") from e
 
     def _get_daily_task_time_set(self) -> set[str]:
         """获取所有 run_daily 注册的时间集合（分钟模式用）"""
@@ -513,7 +524,7 @@ class StrategyExecutionEngine:
                     func(self.context)
                 except Exception as e:
                     self.log.error(t("engine.daily_task_time_failed", time=hhmm, error=e))
-                    self.log.error(traceback.format_exc())
+                    raise StrategyExecutionError(f"run_daily ({hhmm}) failed: {e}") from e
 
     def _execute_lifecycle(self, data) -> bool:
         """执行策略生命周期方法
@@ -546,19 +557,16 @@ class StrategyExecutionEngine:
         self._execute_daily_tasks()
         self._fire_callbacks()
 
-        # after_trading_end（允许失败）
+        # after_trading_end
         after_dt = task_dt.replace(hour=15, minute=30)
         self.context.current_dt = after_dt
         self.context.blotter.current_dt = after_dt
         after_data = Data(after_dt, self.context.portfolio._bt_ctx)
-        self._safe_call(
+        return self._safe_call(
             'after_trading_end',
             LifecyclePhase.AFTER_TRADING_END,
             after_data,
-            allow_fail=True,
         )
-
-        return True
 
     def _safe_call(
         self,
@@ -582,6 +590,7 @@ class StrategyExecutionEngine:
         try:
             self.lifecycle_controller.set_phase(phase)
         except Exception as e:
+            self.last_error = f"Lifecycle phase {phase} failed: {e}"
             self.log.error(t("engine.phase_failed", phase=phase, error=e))
             return False
 
@@ -594,9 +603,11 @@ class StrategyExecutionEngine:
             self._strategy_functions[func_name](self.context, data)
             return True
         except ValueError as e:
+            self.last_error = f"{func_name} failed: {e}"
             self.log.error(t("engine.func_failed", func=func_name, error=e))
             return allow_fail
         except Exception as e:
+            self.last_error = f"{func_name} failed: {e}"
             self.log.error(t("engine.func_failed", func=func_name, error=e))
             traceback.print_exc()
             return allow_fail

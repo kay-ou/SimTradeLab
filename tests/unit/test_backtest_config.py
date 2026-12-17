@@ -1,24 +1,26 @@
-from simtradelab.backtest import config as config_module
+import pytest
+from pydantic import ValidationError
+
 from simtradelab.backtest.config import BacktestConfig
 
 
-def _make_config(**overrides):
-    values = {
-        "strategy_name": "example",
-        "start_date": "2024-01-01",
-        "end_date": "2024-01-02",
-    }
-    values.update(overrides)
-    return BacktestConfig(**values)
+@pytest.mark.parametrize("frequency", ["5m", "1h", "", "daily"])
+def test_unsupported_frequency_is_rejected(frequency):
+    with pytest.raises(ValidationError, match="frequency"):
+        BacktestConfig(strategy_name="test", start_date="2024-01-01", end_date="2024-02-01", frequency=frequency)
 
 
-def test_locale_auto_uses_chinese_for_cn_market():
-    config = _make_config(market="CN", locale="auto")
+def test_us_minute_backtest_is_explicitly_rejected():
+    with pytest.raises(ValidationError, match="US minute backtests"):
+        BacktestConfig(strategy_name="test", start_date="2024-01-01", end_date="2024-02-01", market="us", frequency="1m")
 
-    assert config.locale == "zh"
+
+@pytest.mark.parametrize("market,frequency", [("CN", "1d"), ("CN", "1m"), ("us", "1d")])
+def test_supported_market_frequency_combinations(market, frequency):
+    config = BacktestConfig(strategy_name="test", start_date="2024-01-01", end_date="2024-02-01", market=market, frequency=frequency)
+    assert config.market == market.upper()
 
 
-def test_locale_auto_uses_detected_locale_for_non_cn_market():
-    config = _make_config(market="US", locale="auto")
-
-    assert config.locale == config_module._DEFAULT_LOCALE
+def test_unknown_market_is_rejected_at_configuration_boundary():
+    with pytest.raises(ValidationError, match="market"):
+        BacktestConfig(strategy_name="test", start_date="2024-01-01", end_date="2024-02-01", market="EU")

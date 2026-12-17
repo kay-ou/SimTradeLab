@@ -30,7 +30,7 @@ from simtradelab.ptrade.config_manager import config as ptrade_config
 from simtradelab.ptrade.context import Context
 from simtradelab.ptrade.market_profile import get_market_profile
 from simtradelab.ptrade.object import BacktestContext, Portfolio
-from simtradelab.ptrade.strategy_engine import StrategyExecutionEngine
+from simtradelab.ptrade.strategy_engine import StrategyExecutionEngine, StrategyExecutionError
 from simtradelab.ptrade.strategy_validator import validate_strategy_file
 from simtradelab.service.data_server import DataServer
 from simtradelab.utils.perf import get_current_elapsed_time, timer
@@ -189,7 +189,9 @@ class BacktestRunner:
 
             if not success:
                 log.error(t("bt.interrupted"))
-                return {}
+                if self._cancel_event and self._cancel_event.is_set():
+                    return {}
+                raise StrategyExecutionError(engine.last_error or "Backtest execution failed")
 
             # 生成报告
             return self._generate_report(

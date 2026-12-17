@@ -17,6 +17,7 @@ from simtradelab.backtest.stats import (
     calculate_benchmark_metrics,
     generate_backtest_report,
 )
+from simtradelab.ptrade.strategy_engine import StrategyExecutionError
 
 
 class _SingleParameterSpace(ParameterSpace):
@@ -223,3 +224,123 @@ def test_optimizer_cache_key_includes_strategy_and_backtest_configuration(tmp_pa
     )
     changed_scoring._run_backtest_impl = lambda *args: (4.0, {"marker": "scoring"})
     assert changed_scoring.run_backtest_with_params(params)[1]["marker"] == "scoring"
+
+
+def test_optimizer_cache_invalidates_when_data_or_engine_changes(tmp_path, monkeypatch):
+    from simtradelab.backtest import optimizer_framework
+
+    data = tmp_path / "data"
+    stocks = data / "cn" / "stocks"
+    stocks.mkdir(parents=True)
+    stock = stocks / "600000.SH.parquet"
+    pd.DataFrame({"close": [10.0]}).to_parquet(stock)
+    monkeypatch.setenv("SIMTRADELAB_DATA_PATH", str(data))
+    strategy = tmp_path / "backtest.py"
+    strategy.write_text("VALUE = 1\n", encoding="utf-8")
+    optimizer = _make_optimizer(strategy)
+    calls = []
+
+    def run(*_args):
+        calls.append(len(calls) + 1)
+        return float(calls[-1]), {"marker": calls[-1]}
+
+    optimizer._run_backtest_impl = run
+    assert optimizer.run_backtest_with_params({})[0] == 1.0
+    assert optimizer.run_backtest_with_params({})[0] == 1.0
+    pd.DataFrame({"close": [20.0]}).to_parquet(stock)
+    assert optimizer.run_backtest_with_params({})[0] == 2.0
+    stock.unlink()
+    assert optimizer.run_backtest_with_params({})[0] == 3.0
+    monkeypatch.setattr(optimizer_framework, "_engine_fingerprint", lambda: "new engine")
+    assert optimizer.run_backtest_with_params({})[0] == 4.0
+    monkeypatch.setenv("SIMTRADELAB_DATA_PATH", str(tmp_path / "other-data"))
+    assert optimizer.run_backtest_with_params({})[0] == 5.0
+
+
+def test_optimizer_failed_backtest_is_not_scored_or_cached(tmp_path, monkeypatch):
+    import optuna
+
+    strategy = tmp_path / "backtest.py"
+    strategy.write_text("VALUE = 1\n", encoding="utf-8")
+    optimizer = _make_optimizer(strategy)
+    optimizer._runner = SimpleNamespace(run=lambda **kwargs: {})
+    monkeypatch.setenv("SIMTRADELAB_STRATEGIES_PATH", str(tmp_path / "strategies"))
+    study = optuna.create_study(direction="maximize")
+    study.optimize(optimizer.objective, n_trials=1, catch=(StrategyExecutionError,))
+    assert study.trials[0].state == optuna.trial.TrialState.FAIL
+    assert "error" in study.trials[0].user_attrs
+    assert list(optimizer.cache_dir.glob("*.pkl")) == []
+    optimizer._cleanup_temp_strategy()
+
+
+def test_optimizer_preserves_backtest_exception_reason(tmp_path, monkeypatch):
+    strategy = tmp_path / "backtest.py"
+    strategy.write_text("VALUE = 1\n", encoding="utf-8")
+    optimizer = _make_optimizer(strategy)
+
+    def fail(**_kwargs):
+        raise RuntimeError("invalid price dataset")
+
+    optimizer._runner = SimpleNamespace(run=fail)
+    monkeypatch.setenv("SIMTRADELAB_STRATEGIES_PATH", str(tmp_path / "strategies"))
+    with pytest.raises(StrategyExecutionError, match="invalid price dataset"):
+        optimizer.run_backtest_with_params({})
+    assert list(optimizer.cache_dir.glob("*.pkl")) == []
+    optimizer._cleanup_temp_strategy()
+
+
+def test_optimizer_resume_is_scoped_to_current_environment(tmp_path, monkeypatch):
+    strategy = tmp_path / "backtest.py"
+    strategy.write_text("VALUE = 1\n", encoding="utf-8")
+    optimizer = _make_optimizer(strategy)
+    environment = {"engine": "v1", "data": "v1"}
+    monkeypatch.setattr(optimizer, "_cache_environment", lambda: dict(environment))
+    monkeypatch.setattr(optimizer, "save_optimization_results", lambda study: None)
+    calls = []
+
+    def run(*_args):
+        calls.append(1)
+        return float(len(calls)), {"marker": len(calls)}
+
+    optimizer._run_backtest_impl = run
+    first = optimizer.optimize()
+    resumed = optimizer.optimize()
+    assert first.study_name == resumed.study_name
+    assert len(calls) == 1
+    environment["data"] = "v2"
+    optimizer._best_score = 100.0
+    optimizer._no_improvement_count = 99
+    changed = optimizer.optimize()
+    assert changed.study_name != first.study_name
+    assert changed.best_value == 2.0
+    assert len(changed.trials) == 1
+    assert optimizer._best_score == 2.0
+
+
+def test_optimizer_all_failed_trials_raise_and_clean_temporary_strategy(tmp_path, monkeypatch):
+    strategy = tmp_path / "backtest.py"
+    strategy.write_text("VALUE = 1\n", encoding="utf-8")
+    optimizer = _make_optimizer(strategy)
+    monkeypatch.setattr(optimizer, "_cache_environment", lambda: {"engine": "v1", "data": "v1"})
+    optimizer._runner = SimpleNamespace(run=lambda **kwargs: {})
+    monkeypatch.setenv("SIMTRADELAB_STRATEGIES_PATH", str(tmp_path / "strategies"))
+    with pytest.raises(StrategyExecutionError, match="no successful trials"):
+        optimizer.optimize()
+    assert optimizer._temp_strategy_dir is None
+    assert list(optimizer.cache_dir.glob("*.pkl")) == []
+
+
+def test_optimizer_does_not_cache_when_environment_changes_during_execution(tmp_path, monkeypatch):
+    strategy = tmp_path / "backtest.py"
+    strategy.write_text("VALUE = 1\n", encoding="utf-8")
+    optimizer = _make_optimizer(strategy)
+    environment = {"engine": "v1", "data": "v1"}
+    monkeypatch.setattr(optimizer, "_cache_environment", lambda: dict(environment))
+
+    def run(*_args):
+        environment["data"] = "v2"
+        return 1.0, {"marker": 1}
+
+    optimizer._run_backtest_impl = run
+    assert optimizer.run_backtest_with_params({}) == (1.0, {"marker": 1})
+    assert list(optimizer.cache_dir.glob("*.pkl")) == []

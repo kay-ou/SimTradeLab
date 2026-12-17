@@ -4,6 +4,8 @@
 
 ## 如何贡献
 
+修改前定位[功能与回归矩阵](FEATURES.md)中的 `LAB-*` 标识。行为、支持范围或测试入口改变时更新对应行；保持契约不变的内部修改只需检查清单。完成后运行 `make check-features`、相关行为测试和全量测试。PTrade API 支持等级继续维护在[支持矩阵](PTrade_Backtest_API_Support_Matrix.md)及现有契约清单中。
+
 1.  **Fork项目** - 在GitHub上fork项目到您自己的仓库。
 2.  **创建分支** - 从 `main` 分支创建一个新分支来进行您的修改：
     ```bash

@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.13.11] - 2026-12-17
+
+### Changed
+
+- Document PTrade compatibility evidence against four archived broker/community versions, with pinned source hashes, signatures and usage scenarios. Local test evidence remains distinct from verification on a live PTrade platform.
+- Document API behavior test inventories, feature maintenance checks and strategy runtime boundaries.
+- Synchronize the English, Chinese and German README version badges with the package version.
+
+### Tests
+
+- All 1,777 unit and integration tests pass on Python 3.12. Ruff checks, the zero-finding Ruff baseline and release workflow syntax validation pass.
+
 ## [2.13.10] - 2026-12-15
 
 ### Fixed

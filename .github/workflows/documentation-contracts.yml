@@ -5,6 +5,16 @@ on:
     branches: [main, develop]
     paths:
       - 'README*.md'
+      - 'docs/FEATURES.md'
+      - 'docs/PERFORMANCE.md'
+      - 'docs/PTRADE_DOCUMENT_COMPARISON.md'
+      - 'docs/CONTRIBUTING.md'
+      - 'tests/unit/test_feature_inventory.py'
+      - 'tests/unit/test_backtest_config.py'
+      - 'tests/unit/test_stats_optimizer_regressions.py'
+      - 'src/simtradelab/backtest/**'
+      - 'src/simtradelab/service/**'
+      - 'script/benchmark_backtest.py'
       - 'docs/STRATEGY_RUNTIME_BOUNDARIES.md'
       - 'docs/PTrade_Backtest_API_Support_Matrix.md'
       - 'docs/PTrade_Backtest_Available_APIs.md'
@@ -36,6 +46,16 @@ on:
     branches: [main, develop]
     paths:
       - 'README*.md'
+      - 'docs/FEATURES.md'
+      - 'docs/PERFORMANCE.md'
+      - 'docs/PTRADE_DOCUMENT_COMPARISON.md'
+      - 'docs/CONTRIBUTING.md'
+      - 'tests/unit/test_feature_inventory.py'
+      - 'tests/unit/test_backtest_config.py'
+      - 'tests/unit/test_stats_optimizer_regressions.py'
+      - 'src/simtradelab/backtest/**'
+      - 'src/simtradelab/service/**'
+      - 'script/benchmark_backtest.py'
       - 'docs/STRATEGY_RUNTIME_BOUNDARIES.md'
       - 'docs/PTrade_Backtest_API_Support_Matrix.md'
       - 'docs/PTrade_Backtest_Available_APIs.md'
@@ -90,7 +110,10 @@ jobs:
           cache-dependency-glob: "uv.lock"
 
       - name: Install test dependencies
-        run: uv sync --python 3.11
+        run: uv sync --extra optimizer --python 3.11
 
       - name: Run documentation contracts
         run: uv run pytest tests/unit/test_ptrade_support_contracts.py tests/unit/test_api_test_inventory.py tests/unit/test_ptrade_documented_versions.py tests/unit/test_ptrade_version_coverage_report.py -q
+
+      - name: Check feature inventory
+        run: uv run pytest tests/unit/test_feature_inventory.py -q

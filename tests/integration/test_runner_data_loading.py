@@ -120,3 +120,18 @@ def test_loading_flat_data_through_symlink_preserves_files(tmp_path):
     assert source.read_bytes() == before
     assert not (original / "cn").exists()
     assert server.get_benchmark_data()["close"].iloc[0] == 10.0
+
+
+def test_runner_reloads_updated_files_and_discards_date_index(tmp_path):
+    market = tmp_path / "cn"
+    write_price(market, "000300.SS", 10.0)
+    runner = BacktestRunner()
+    runner._load_data({"price"}, data_path=str(tmp_path), enable_multiprocessing=False)
+    runner._shared_date_index = {"000300.SS": object()}
+    write_price(market, "000300.SS", 20.0)
+
+    benchmark = runner._load_data({"price"}, data_path=str(tmp_path), enable_multiprocessing=False)
+
+    assert benchmark["close"].iloc[0] == 20.0
+    assert runner.stock_data_dict["000300.SS"]["close"].iloc[0] == 20.0
+    assert runner._shared_date_index is None

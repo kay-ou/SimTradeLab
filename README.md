@@ -7,7 +7,7 @@ English | [中文](README.zh-CN.md) | [Deutsch](README.de.md)
 [![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![License: Commercial](https://img.shields.io/badge/License-Commercial--Available-red)](licenses/LICENSE-COMMERCIAL.md)
-[![Version](https://img.shields.io/badge/Version-2.13.10-orange.svg)](#)
+[![Version](https://img.shields.io/badge/Version-2.13.11-orange.svg)](#)
 [![PyPI](https://img.shields.io/pypi/v/simtradelab.svg)](https://pypi.org/project/simtradelab/)
 [![PyPI - Downloads](https://img.shields.io/pypi/dm/simtradelab.svg)](https://pypi.org/project/simtradelab/)
 
@@ -34,8 +34,12 @@ English | [中文](README.zh-CN.md) | [Deutsch](README.de.md)
 - 🧠 **Smart data loading** — AST analysis of strategy code, loads only required data
 - 🔧 **Lifecycle control** — 7 lifecycle phases, strict simulation of PTrade's API restrictions
 - 📊 **Full stats reporting** — returns, risk metrics (Sharpe/Sortino/Calmar), trade details, FIFO dividend tax, CSV export
-- 🔌 **Multi-market** — Built-in CN (A-shares) and US market profiles with automatic trading rule adaptation
+- 🔌 **Multi-market** — CN daily/minute and US daily backtests; US minute backtests are explicitly rejected
 - 🌐 **i18n** — Backtest output in Chinese, English, or German
+
+Features, regression entry points, and maintenance checks are tracked in the [feature matrix](docs/FEATURES.md).
+
+Performance figures are estimates from previous comparisons of selected strategies and vary with the machine and strategy. A supplementary [local benchmark](docs/PERFORMANCE.md) is also available.
 
 ---
 
@@ -99,7 +103,7 @@ config = BacktestConfig(
     benchmark_code='',                 # Benchmark code, empty=market default
 
     # --- Frequency ---
-    frequency='1d',                    # Bar frequency: '1d' (daily) | '1m' (minute)
+    frequency='1d',                    # Bar frequency: '1d' (daily) | '1m' (minute, CN only)
 
     # --- Paths ---
     data_path='~/.simtradelab/data',   # Market data directory

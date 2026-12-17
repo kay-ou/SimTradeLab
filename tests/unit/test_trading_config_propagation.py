@@ -77,6 +77,14 @@ TRADING_CONFIG_PROPAGATION_CONTRACTS = {
         "production_consumers": [(ORDER_PROCESSOR, "calculate_commission")],
         "reason": "No PTrade public setter; selected by BacktestConfig.market.",
     },
+    "stamp_tax_on_buy": {
+        "classification": "market-default-only",
+        "public_setter": None,
+        "behavior_test": "tests/unit/test_regional_markets.py::test_market_fee_defaults_cover_hong_kong_buy_tax",
+        "behavior_token": "market_fee_defaults",
+        "production_consumers": [(ORDER_PROCESSOR, "calculate_commission")],
+        "reason": "No PTrade public setter; selected by market. HK charges stamp tax on both sides.",
+    },
     "commission_type": {
         "classification": "pending",
         "public_setter": "set_commission",

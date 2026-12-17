@@ -69,6 +69,8 @@ class TradingConfig(BaseModel):
         description="印花税率（千分之一，卖出时收取）"
     )
 
+    stamp_tax_on_buy: bool = False
+
     model_config = {"frozen": True}  # 配置不可变，确保线程安全
 
 
@@ -184,6 +186,7 @@ class ConfigurationManager:
             commission_ratio=profile.commission_ratio,
             min_commission=profile.min_commission,
             stamp_tax_rate=profile.stamp_tax_rate,
+            stamp_tax_on_buy=profile.stamp_tax_on_buy,
             transfer_fee_rate=profile.transfer_fee_rate,
             slippage=profile.default_slippage,
         )

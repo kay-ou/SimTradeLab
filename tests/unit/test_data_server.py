@@ -65,3 +65,28 @@ def test_supplementing_adjustment_data_initializes_all_caches(monkeypatch, requi
     assert server.adj_pre_cache == {"pre": server.stock_data_dict}
     assert server.adj_post_cache == {"post": server.exrights_dict}
     assert server.dividend_cache == {"dividend": server.exrights_dict}
+
+
+def test_data_server_reloads_after_in_place_data_update(tmp_path, monkeypatch):
+    stocks = tmp_path / "cn" / "stocks"
+    stocks.mkdir(parents=True)
+    stock = stocks / "600000.SH.parquet"
+    pd.DataFrame({"close": [10.0]}).to_parquet(stock)
+    calls = []
+
+    def load(server, required_data, frequency):
+        calls.append(pd.read_parquet(stock)["close"].iloc[0])
+        server.stock_data_dict = {"600000.SH": pd.read_parquet(stock)}
+
+    monkeypatch.setattr(DataServer, "_load_data", load)
+    monkeypatch.setattr(DataServer, "_clear_all_caches", lambda server: None)
+    monkeypatch.setattr(DataServer, "_ensure_data_loaded", lambda *args: None)
+    server = DataServer({"price"}, data_path=str(tmp_path))
+    version = server.data_version
+    assert DataServer({"price"}, data_path=str(tmp_path)).data_version == version
+    pd.DataFrame({"close": [20.0]}).to_parquet(stock)
+    updated = DataServer({"price"}, data_path=str(tmp_path))
+    assert updated is server
+    assert updated.data_version > version
+    assert updated.stock_data_dict["600000.SH"]["close"].iloc[0] == 20.0
+    assert calls == [10.0, 20.0]
